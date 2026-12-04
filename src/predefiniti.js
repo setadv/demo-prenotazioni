@@ -81,6 +81,7 @@ export const PREDEFINITE = {
   recensioni_automatiche: "1",
   sondaggio_attivo: "0",
   telefono: "",
+  email: "",
 };
 
 /** Moduli a pagamento e piani: ogni piano accende un gruppo di moduli. */

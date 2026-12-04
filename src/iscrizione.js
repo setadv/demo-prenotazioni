@@ -1,5 +1,5 @@
 import { creaSessione, hashPassword, passwordValida } from "./accesso.js";
-import { inviaEmail } from "./notifiche.js";
+import { emailPiattaforma, inviaEmail } from "./notifiche.js";
 import { indirizzoRistorante, inserisciRistorante, slugLibero } from "./piattaforma.js";
 import { MODULI, PIANI } from "./predefiniti.js";
 import { registra, ristorantePerId } from "./ristoranti.js";
@@ -90,6 +90,7 @@ async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, i
         `Pagina di prenotazione per i clienti: ${indirizzo}\n\n` +
         `Primi passi consigliati:\n1. Impostazioni: indirizzo, telefono, orari e chiusure\n2. Impostazioni › Disposizione tavoli: disegna la tua sala\n3. Menù: inserisci i piatti e stampa i QR per i tavoli\n\n` +
         `Rispondi a questa email per qualsiasi domanda.\n\nIl team di tavoloqui`,
+      { rispondiA: emailPiattaforma(env) },
     ),
   ];
   if (env.SUPERADMIN_EMAIL) {
@@ -99,6 +100,7 @@ async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, i
         env.SUPERADMIN_EMAIL,
         `Nuova iscrizione: ${r.nome}`,
         `Nuovo ristorante iscritto dal sito.\n\nLocale: ${r.nome}\nPiano: ${PIANI[piano].nome}\nTitolare: ${nome}\nEmail: ${email}\nTelefono: ${telefono || "–"}\nProva fino al: ${r.prova_fino}\n\nScheda: ${origine}/piattaforma#ristorante/${r.id}`,
+        { rispondiA: email },
       ),
     );
   }

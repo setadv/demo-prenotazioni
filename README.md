@@ -99,13 +99,35 @@ Ogni piatto può avere una foto facoltativa. Si carica, si sostituisce o si togl
 
 Il cliente sceglie se ricevere la conferma via email, SMS o WhatsApp. Il messaggio parte quando la prenotazione diventa confermata, in automatico o dall'agenda, e una sola volta. Il testo si modifica in Impostazioni.
 
-- **Email automatica:** secret `RESEND_API_KEY` ed `EMAIL_MITTENTE` (per esempio `Osteria <prenotazioni@dominio-verificato.it>`). Il dominio del mittente va verificato su Resend.
+- **Email automatica:** secret `RESEND_API_KEY` ed `EMAIL_MITTENTE` (vedi "Email da tavoloqui.it" qui sotto). Il dominio del mittente va verificato su Resend.
 - **SMS automatico:** secret `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` e `TWILIO_NUMERO`.
 - **WhatsApp:** senza configurazione il gestore lo invia dall'agenda con un clic, con il testo già pronto. Per l'invio automatico vedi più sotto.
 
 Senza secret, l'agenda segna la conferma come da inviare e propone i pulsanti WhatsApp, SMS ed email. Se il canale scelto fallisce si prova l'altro canale automatico; chi sceglie WhatsApp non riceve SMS a pagamento al suo posto.
 
 Il link personale del cliente deriva da `SESSION_SECRET`: se cambi questo secret, i link già inviati smettono di funzionare.
+
+### Email da tavoloqui.it (Resend)
+
+Tutte le email partono da un solo indirizzo della piattaforma, sul sottodominio `mail.tavoloqui.it`: la posta delle caselle di `tavoloqui.it` resta su Serverplan e i suoi record (MX, SPF della radice, DKIM `default._domainkey`, autodiscover, webmail) non si toccano.
+
+1. **Resend:** aggiungi il dominio `mail.tavoloqui.it` (regione UE se disponibile).
+2. **Cloudflare › tavoloqui.it › DNS:** crea solo i record che Resend indica per `mail.tavoloqui.it` (MX e TXT SPF su `send.mail`, TXT DKIM `resend._domainkey.mail`), tutti "Solo DNS". Poi DMARC sulla radice: `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:<casella>` (dopo qualche settimana di report puliti, `p=quarantine`).
+3. **Worker › Settings › Variables and Secrets** (Preview e Production):
+   - `RESEND_API_KEY`: la chiave Resend (solo nel pannello, mai nel codice);
+   - `EMAIL_MITTENTE`: `tavoloqui <notifiche@mail.tavoloqui.it>`;
+   - `EMAIL_RISPONDI_A` (facoltativo): casella che riceve le risposte alle email della piattaforma, per esempio `info@tavoloqui.it`. Se manca si usa `SUPERADMIN_EMAIL`.
+
+Chi le riceve e a chi risponde:
+
+| Email | Mittente | Rispondi a |
+|---|---|---|
+| Conferma, recensione, sondaggio, premio, ordine, gift card | `"Nome del ristorante" <notifiche@mail.tavoloqui.it>` | email del ristorante (Impostazioni › Il ristorante), altrimenti l'email del referente nella scheda in /piattaforma |
+| Invito utente e "password dimenticata" | nome del ristorante se l'invito parte dal pannello, altrimenti `tavoloqui` | `EMAIL_RISPONDI_A` o `SUPERADMIN_EMAIL` |
+| Benvenuto dopo l'iscrizione | `tavoloqui` | `EMAIL_RISPONDI_A` o `SUPERADMIN_EMAIL` |
+| Avviso di nuova iscrizione al super admin | `tavoloqui` | l'email del nuovo iscritto |
+
+L'email del ristorante non compare nelle pagine pubbliche. Le consegne e i rimbalzi si controllano in Resend › Logs.
 
 ## Richiesta di recensione
 

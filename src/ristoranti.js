@@ -122,9 +122,10 @@ export async function contesto(env, r, origine) {
     delete c.WHATSAPP_PHONE_ID;
   }
   if (!moduli.has("gift") && !moduli.has("ordini")) delete c.STRIPE_SECRET_KEY;
-  // Il mittente delle email è quello della piattaforma, con il nome del ristorante.
+  // Il mittente delle email è quello della piattaforma, con il nome del ristorante tra virgolette
+  // (un nome con virgole o punti, es. "Bar, Pizzeria", altrimenti verrebbe letto come due indirizzi).
   const indirizzo = String(env.EMAIL_MITTENTE ?? "").match(/<([^>]+)>/)?.[1] ?? env.EMAIL_MITTENTE;
-  if (indirizzo) c.EMAIL_MITTENTE = `${r.nome.replace(/[<>"]/g, "")} <${indirizzo}>`;
+  if (indirizzo) c.EMAIL_MITTENTE = `"${r.nome.replace(/[<>"\\\r\n]/g, "").trim()}" <${indirizzo}>`;
   return c;
 }
 

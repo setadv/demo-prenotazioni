@@ -1,6 +1,6 @@
 import { linkPubblico } from "./ristoranti.js";
 import { LOCALI, dataIn, linguaValida, modelloIn, oggettoEmail, personeIn } from "./lingue.js";
-import { base64url, giorniDa, hmac, leggiImpostazioni, oraRoma, sha256, spostaData, uguali } from "./util.js";
+import { base64url, emailValida, giorniDa, hmac, leggiImpostazioni, oraRoma, sha256, spostaData, uguali } from "./util.js";
 
 export const CANALI = ["email", "sms", "whatsapp"];
 export const TIPI = ["conferma", "recensione", "sondaggio", "premio", "ordine", "gift"];
@@ -42,6 +42,14 @@ export function numeroInternazionale(tel) {
 }
 
 const whatsappBase = (env) => Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID);
+
+/** Dove arrivano le risposte dei clienti: l'email del ristorante (Impostazioni), altrimenti quella del referente. */
+export function emailRistorante(env, imp) {
+  return [imp?.email, env.RISTORANTE?.contatto_email].map((e) => String(e ?? "").trim()).find((e) => emailValida(e)) ?? null;
+}
+
+/** Dove arrivano le risposte alle email della piattaforma (inviti, password, iscrizioni). */
+export const emailPiattaforma = (env) => env.EMAIL_RISPONDI_A || env.SUPERADMIN_EMAIL || null;
 
 export function canaliAttivi(env) {
   return {
@@ -116,7 +124,13 @@ export function linguaWhatsApp(env, lingua) {
   return approvate.find((l) => l.slice(0, 2).toLowerCase() === lingua) ?? approvate[0] ?? "it";
 }
 
-export async function inviaEmail(env, destinatario, oggetto, testo) {
+/**
+ * Email via Resend. `rispondiA` riceve le risposte del destinatario: per i clienti è l'email
+ * del ristorante, per le email della piattaforma EMAIL_RISPONDI_A o SUPERADMIN_EMAIL.
+ * Un indirizzo non valido si scarta: meglio una risposta senza destinatario che un'email rifiutata.
+ */
+export async function inviaEmail(env, destinatario, oggetto, testo, { rispondiA } = {}) {
+  const rispondi = String(rispondiA ?? "").trim();
   const r = await fetch(env.RESEND_ENDPOINT ?? "https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -124,7 +138,13 @@ export async function inviaEmail(env, destinatario, oggetto, testo) {
       "content-type": "application/json",
       "user-agent": "demo-prenotazioni/1.0",
     },
-    body: JSON.stringify({ from: env.EMAIL_MITTENTE, to: [destinatario], subject: oggetto, text: testo }),
+    body: JSON.stringify({
+      from: env.EMAIL_MITTENTE,
+      to: [destinatario],
+      subject: oggetto,
+      text: testo,
+      ...(emailValida(rispondi) ? { reply_to: rispondi } : {}),
+    }),
   });
   if (!r.ok) throw new Error(`Email non inviata (${r.status}): ${(await r.text()).slice(0, 160)}`);
 }
@@ -206,7 +226,7 @@ export async function consegna(env, imp, { rif, tipo, registro = tipo, canale, t
 
   for (const c of ordine) {
     try {
-      if (c === "email") await inviaEmail(env, email, oggettoEmail(tipo, lingua, imp.nome), testo);
+      if (c === "email") await inviaEmail(env, email, oggettoEmail(tipo, lingua, imp.nome), testo, { rispondiA: emailRistorante(env, imp) });
       else if (c === "sms") await inviaSms(env, numero, testo);
       else {
         await inviaWhatsApp(env, {

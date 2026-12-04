@@ -383,6 +383,12 @@ function messaggioRecensione(valore, lingua) {
   return t;
 }
 
+function emailLocale(valore) {
+  const e = testo(valore, 120, { campo: "L'email del ristorante" }).toLowerCase();
+  if (e && !emailValida(e)) throw new ErroreRichiesta("L'email del ristorante non è valida.");
+  return e;
+}
+
 export async function salvaConfigurazione(request, env) {
   const corpo = await leggiJson(request);
   const i = corpo.impostazioni ?? {};
@@ -390,6 +396,7 @@ export async function salvaConfigurazione(request, env) {
     nome: testo(i.nome, 60, { min: 2, campo: "Il nome del ristorante" }),
     indirizzo: testo(i.indirizzo, 120, { campo: "L'indirizzo" }),
     telefono: testo(i.telefono, 30, { campo: "Il telefono" }),
+    email: emailLocale(i.email),
     descrizione: testo(i.descrizione, 500, { campo: "La descrizione" }),
     prezzo_medio: intero(i.prezzo_medio, 0, 500, "Prezzo medio"),
     durata: intero(i.durata, 30, 300, "Durata del tavolo"),

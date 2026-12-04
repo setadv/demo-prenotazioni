@@ -1,4 +1,4 @@
-import { inviaEmail } from "./notifiche.js";
+import { emailPiattaforma, inviaEmail } from "./notifiche.js";
 import { operativo, predefinito, registra, ristorantePerId } from "./ristoranti.js";
 import {
   ErroreRichiesta,
@@ -136,7 +136,9 @@ export async function creaLinkAccesso(env, utente, tipo, origine) {
         ? `Ciao${utente.nome ? ` ${utente.nome}` : ""},\n\nsei stato invitato a usare ${dove}.\nScegli la tua password da questo link (valido 7 giorni):\n${link}\n\nIl tuo nome utente è ${utente.email}.\n\nIl team di tavoloqui`
         : `Ciao${utente.nome ? ` ${utente.nome}` : ""},\n\nabbiamo ricevuto una richiesta per reimpostare la password di ${dove}.\nScegline una nuova da questo link (valido 2 ore):\n${link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n\nIl team di tavoloqui`;
     try {
-      await inviaEmail(env, utente.email, tipo === "invito" ? "Il tuo accesso a tavoloqui" : "Reimposta la password di tavoloqui", testoEmail);
+      await inviaEmail(env, utente.email, tipo === "invito" ? "Il tuo accesso a tavoloqui" : "Reimposta la password di tavoloqui", testoEmail, {
+        rispondiA: emailPiattaforma(env),
+      });
       inviata = true;
     } catch (e) {
       console.error("Email di accesso non inviata", e);

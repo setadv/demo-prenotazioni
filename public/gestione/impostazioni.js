@@ -152,6 +152,13 @@ export async function vistaImpostazioni(contenitore) {
           { class: "campi" },
           campo("Nome", "nome", i.nome, { required: true, maxlength: 60 }),
           campo("Telefono", "telefono", i.telefono, { maxlength: 30 }),
+          campo(
+            "Email del ristorante",
+            "email",
+            i.email,
+            { type: "email", maxlength: 120 },
+            "Non compare ai clienti: riceve le loro risposte alle email di conferma, recensione e ordine.",
+          ),
           campo("Indirizzo", "indirizzo", i.indirizzo, { maxlength: 120, largo: true }),
           campo("Descrizione", "descrizione", i.descrizione, { maxlength: 500, multiriga: true, largo: true }),
           campo("Prezzo medio a persona (€)", "prezzo_medio", i.prezzo_medio, { type: "number", min: 0, max: 500 }),
@@ -498,6 +505,7 @@ export async function vistaImpostazioni(contenitore) {
       impostazioni: {
         nome: f.get("nome"),
         telefono: f.get("telefono"),
+        email: f.get("email"),
         indirizzo: f.get("indirizzo"),
         descrizione: f.get("descrizione"),
         prezzo_medio: Number(f.get("prezzo_medio")),

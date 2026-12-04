@@ -430,7 +430,12 @@ test("il periodo restituisce le prenotazioni di settimana e mese", async () => {
 test("la conferma del gestore invia l'email con il link personale", async () => {
   const conf = await (await admin("/api/admin/configurazione")).json();
   conf.impostazioni.conferma_automatica = false;
+  conf.impostazioni.email = "non-un-indirizzo";
+  assert.equal((await admin("/api/admin/configurazione", { method: "PUT", body: conf })).status, 400);
+  conf.impostazioni.email = "Info@Melograno.it";
   assert.equal((await admin("/api/admin/configurazione", { method: "PUT", body: conf })).status, 200);
+  assert.equal((await (await admin("/api/admin/configurazione")).json()).impostazioni.email, "info@melograno.it");
+  assert.equal((await (await chiama("/api/ristorante")).json()).email, undefined, "l'email del ristorante non è pubblica");
   const data = sposta(MARTEDI, 35);
   const pren = await (await prenota({ data, ora: "20:00", nome: "Laura Verdi", telefono: "333 8888888", email: "laura@esempio.it", canale: "email" }, "10.7.0.1")).json();
   assert.equal(pren.stato, "in_attesa");
@@ -439,6 +444,9 @@ test("la conferma del gestore invia l'email con il link personale", async () => 
   const email = await attendiInvio((v) => v.json?.to?.[0] === "laura@esempio.it");
   assert.ok(email, "email non inviata");
   assert.equal(email.auth, "Bearer re_finta");
+  // Parte dall'indirizzo della piattaforma con il nome del locale; le risposte del cliente vanno al ristorante.
+  assert.equal(email.json.from, '"Osteria del Melograno" <prenotazioni@esempio.it>');
+  assert.equal(email.json.reply_to, "info@melograno.it");
   assert.match(email.json.text, new RegExp(pren.codice));
   const link = email.json.text.match(/\/prenotazione#id=([0-9a-f-]+)&t=([\w-]+)/);
   assert.equal(link[1], pren.id);
@@ -1189,9 +1197,13 @@ test("un ristorante si iscrive da solo e parte in prova", async () => {
   assert.deepEqual(s.ristorante.moduli.sort(), ["fidelity", "gift", "sondaggi", "whatsapp"]);
   assert.equal((await (await titolare("/api/admin/sala")).json()).tavoli.length, 6);
   // Benvenuto al titolare e avviso al super amministratore.
-  assert.ok(await attendiInvio((v) => v.json?.to?.[0] === "lucia@nuova.it" && /prova gratuita/.test(v.json.text)));
+  const benvenuto = await attendiInvio((v) => v.json?.to?.[0] === "lucia@nuova.it" && /prova gratuita/.test(v.json.text));
+  assert.ok(benvenuto);
+  assert.equal(benvenuto.json.from, "Prenotazioni <prenotazioni@esempio.it>", "le email della piattaforma escono con il nome della piattaforma");
+  assert.equal(benvenuto.json.reply_to, "super@esempio.it", "le risposte del titolare arrivano all'assistenza");
   const avviso = await attendiInvio((v) => v.json?.to?.[0] === "super@esempio.it" && /Osteria Nuova/.test(v.json.subject));
   assert.match(avviso.json.text, /Lucia Neri/);
+  assert.equal(avviso.json.reply_to, "lucia@nuova.it", "il super admin risponde direttamente al nuovo iscritto");
   // Stessa email: no; stesso nome: indirizzo con un numero.
   assert.equal((await chiama("/api/registrati", { method: "POST", headers: { "cf-connecting-ip": "10.80.0.2" }, body: dati })).status, 409);
   const due = await (await chiama("/api/registrati", { method: "POST", headers: { "cf-connecting-ip": "10.80.0.2" }, body: { ...dati, email: "altra@nuova.it" } })).json();
