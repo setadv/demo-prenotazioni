@@ -34,6 +34,18 @@ Procedura per una modifica che cambia il database:
 
 Il token di build deve avere il permesso D1 Edit, oltre ai permessi per i Workers.
 
+### Domini
+
+| Indirizzo | Cosa c'è | Dove |
+|---|---|---|
+| `app.tavoloqui.it` | la piattaforma (produzione, ramo `main`): pannello, /registrati, /piattaforma, pagine dei ristoranti con `?r=slug` | Worker, dominio personalizzato in `wrangler.jsonc` (`routes`) |
+| `tavoloqui.it`, `www` | sito vetrina | hosting Serverplan; i file sono nella cartella `vetrina/`, da caricare in `public_html` |
+| `*.workers.dev` | produzione e anteprime | Worker, restano attive |
+
+Il dominio personalizzato si crea al primo deploy da `main`: Cloudflare aggiunge da solo il record DNS `app` e il certificato. Se il deploy si ferma per un errore di permessi sul dominio, il token di build non ha accesso alla zona `tavoloqui.it`: dagli i permessi sulla zona, oppure aggiungi il dominio a mano da Worker › Settings › Domains & Routes › Add › Custom domain. Le anteprime non usano il dominio personalizzato: restano sul loro indirizzo `workers.dev`.
+
+`SITO_URL` (in `wrangler.jsonc`) è l'indirizzo dei link nei messaggi che partono dal Cron Trigger, dove non c'è una richiesta da cui ricavarlo.
+
 ## Secret obbligatori
 
 Impostali sia per Produzione sia per Previews Base:

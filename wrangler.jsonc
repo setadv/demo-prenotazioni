@@ -9,9 +9,20 @@
     "run_worker_first": true
   },
   "observability": { "enabled": true },
+  // Produzione su app.tavoloqui.it (dominio personalizzato: Cloudflare crea da solo il record DNS e il certificato).
+  // La radice tavoloqui.it resta la vetrina su Serverplan. workers.dev e i link delle anteprime restano attivi.
+  "routes": [{ "pattern": "app.tavoloqui.it", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": true,
   // Richieste di recensione: controllate ogni 15 minuti.
   "triggers": { "crons": ["*/15 * * * *"] },
-  "vars": { "APP_ENV": "production", "SUPERADMIN_EMAIL": "demo@setadv.com", "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>" },
+  // SITO_URL: indirizzo dei link nei messaggi che partono dal Cron Trigger (recensioni, sondaggi).
+  "vars": {
+    "APP_ENV": "production",
+    "SUPERADMIN_EMAIL": "demo@setadv.com",
+    "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>",
+    "SITO_URL": "https://app.tavoloqui.it"
+  },
   // Workers AI: traduzione automatica del menù nel pannello.
   "ai": { "binding": "AI" },
   "d1_databases": [
