@@ -111,10 +111,19 @@ Il link personale del cliente deriva da `SESSION_SECRET`: se cambi questo secret
 
 Tutte le email partono da un solo indirizzo della piattaforma, sul sottodominio `mail.tavoloqui.it`: la posta delle caselle di `tavoloqui.it` resta su Serverplan e i suoi record (MX, SPF della radice, DKIM `default._domainkey`, autodiscover, webmail) non si toccano.
 
-1. **Resend:** aggiungi il dominio `mail.tavoloqui.it` (regione UE se disponibile).
-2. **Cloudflare › tavoloqui.it › DNS:** crea solo i record che Resend indica per `mail.tavoloqui.it` (MX e TXT SPF su `send.mail`, TXT DKIM `resend._domainkey.mail`), tutti "Solo DNS". Poi DMARC sulla radice: `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:<casella>` (dopo qualche settimana di report puliti, `p=quarantine`).
-3. **Worker › Settings › Variables and Secrets** (Preview e Production):
-   - `RESEND_API_KEY`: la chiave Resend (solo nel pannello, mai nel codice);
+1. **Resend:** account `setadv`, dominio `mail.tavoloqui.it` in regione Ireland (eu-west-1), verificato.
+2. **Cloudflare › tavoloqui.it › DNS**, tutti "Solo DNS" (non toccare il CNAME `mail` → `tavoloqui.it`):
+
+   | Tipo | Nome | Contenuto |
+   |---|---|---|
+   | CNAME | `send.mail` | `send.forge.rmta.net` (SPF del return-path) |
+   | CNAME | `rsend.mail` | `rsend-euw1.forge.rmta.net` |
+   | TXT | `resend._domainkey.mail` | chiave DKIM indicata da Resend |
+   | TXT | `_dmarc` | `v=DMARC1; p=none;` |
+
+   Resend ora usa questi due CNAME al posto dei record MX e TXT SPF delle guide più vecchie. DMARC: quando c'è una casella per i report aggiungi `rua=mailto:<casella>`; dopo qualche settimana di report puliti passa a `p=quarantine`.
+3. **Worker › Settings › Variables and Secrets:**
+   - `RESEND_API_KEY`: la chiave Resend, come segreto (mai nel codice). Va messa in tre posti: **Produzione** (serve al merge in `main`; senza la chiave le email restano "da inviare", senza errori), **Base delle anteprime** e in ogni **anteprima già esistente**. La Base vale solo per le anteprime create dopo: un'anteprima come `prenotazioni-v2` ha segreti propri, da impostare con il selettore in alto del Worker › `prenotazioni-v2` › Impostazioni. In Resend › API Keys tieni solo la chiave in uso;
    - `EMAIL_MITTENTE` è già in `wrangler.jsonc` (`tavoloqui <notifiche@mail.tavoloqui.it>`): non va messo nel pannello come variabile, perché a ogni build le `vars` del file sostituiscono quelle in chiaro del pannello;
    - `EMAIL_RISPONDI_A` (facoltativo, da aggiungere alle `vars` di `wrangler.jsonc` per lo stesso motivo): casella che riceve le risposte alle email della piattaforma, per esempio `info@tavoloqui.it`. Se manca si usa `SUPERADMIN_EMAIL`.
 
