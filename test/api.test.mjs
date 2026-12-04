@@ -1012,7 +1012,7 @@ test("il super amministratore crea un ristorante in prova e invita il titolare",
   assert.match(creato.indirizzo, /\?r=trattoria-due$/);
   assert.equal(creato.invito.inviata, true);
   const email = await attendiInvio((v) => v.json?.to?.[0] === "anna@due.it");
-  assert.match(email.json.text, /Trattoria Due/);
+  assert.match(email.json.text, /sei stato invitato a usare il pannello di Trattoria Due\./);
 
   // Il link è monouso.
   const attivato = await attivaAccount(email.json.text, "una-password-lunga", "10.70.1.1");
@@ -1122,6 +1122,7 @@ test("ruoli: lo staff lavora sul servizio, la sola lettura consulta", async () =
   assert.equal((await chiama("/api/accesso/recupera", { method: "POST", headers: { "cf-connecting-ip": "10.70.3.6" }, body: { email: "nessuno@due.it" } })).status, 200);
   assert.equal((await chiama("/api/accesso/recupera", { method: "POST", headers: { "cf-connecting-ip": "10.70.3.6" }, body: { email: "socio@due.it" } })).status, 200);
   const reset = await attendiInvio((v) => v.json?.to?.[0] === "socio@due.it" && /reimpostare/.test(v.json.text));
+  assert.match(reset.json.text, /reimpostare la password del pannello di Trattoria Due\./);
   await attivaAccount(reset.json.text, "nuova-password-socio", "10.70.3.7");
   await accedi("socio@due.it", "nuova-password-socio", "10.70.3.8");
 });

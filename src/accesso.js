@@ -130,11 +130,12 @@ export async function creaLinkAccesso(env, utente, tipo, origine) {
   let inviata = false;
   if (env.RESEND_API_KEY && env.EMAIL_MITTENTE) {
     const nomeRistorante = utente.ristorante_id ? (await ristorantePerId(env, utente.ristorante_id))?.nome : null;
-    const dove = nomeRistorante ? `il pannello di ${nomeRistorante}` : "il pannello di amministrazione di tavoloqui";
+    // Senza articolo: le frasi lo aggiungono ("il pannello di …", "la password del pannello di …").
+    const pannello = nomeRistorante ? `pannello di ${nomeRistorante}` : "pannello di amministrazione di tavoloqui";
     const testoEmail =
       tipo === "invito"
-        ? `Ciao${utente.nome ? ` ${utente.nome}` : ""},\n\nsei stato invitato a usare ${dove}.\nScegli la tua password da questo link (valido 7 giorni):\n${link}\n\nIl tuo nome utente è ${utente.email}.\n\nIl team di tavoloqui`
-        : `Ciao${utente.nome ? ` ${utente.nome}` : ""},\n\nabbiamo ricevuto una richiesta per reimpostare la password di ${dove}.\nScegline una nuova da questo link (valido 2 ore):\n${link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n\nIl team di tavoloqui`;
+        ? `Ciao${utente.nome ? ` ${utente.nome}` : ""},\n\nsei stato invitato a usare il ${pannello}.\nScegli la tua password da questo link (valido 7 giorni):\n${link}\n\nIl tuo nome utente è ${utente.email}.\n\nIl team di tavoloqui`
+        : `Ciao${utente.nome ? ` ${utente.nome}` : ""},\n\nabbiamo ricevuto una richiesta per reimpostare la password del ${pannello}.\nScegline una nuova da questo link (valido 2 ore):\n${link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n\nIl team di tavoloqui`;
     try {
       await inviaEmail(env, utente.email, tipo === "invito" ? "Il tuo accesso a tavoloqui" : "Reimposta la password di tavoloqui", testoEmail, {
         rispondiA: emailPiattaforma(env),
