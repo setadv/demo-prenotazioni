@@ -48,6 +48,55 @@ export function emailRistorante(env, imp) {
   return [imp?.email, env.RISTORANTE?.contatto_email].map((e) => String(e ?? "").trim()).find((e) => emailValida(e)) ?? null;
 }
 
+const NOMI_OCCASIONE = {
+  compleanno: "Compleanno",
+  anniversario: "Anniversario",
+  romantica: "Cena romantica",
+  lavoro: "Pranzo o cena di lavoro",
+  famiglia: "In famiglia",
+  altro: "Altro",
+};
+
+/**
+ * Avviso al ristorante per una nuova prenotazione online, all'email del ristorante (Impostazioni).
+ * Rispondendo si scrive al cliente. Un errore resta nei log: la prenotazione è già salvata
+ * e compare comunque nel pannello.
+ */
+export async function avvisaRistorante(env, imp, p, origine) {
+  const a = emailRistorante(env, imp);
+  if (!a || !env.RESEND_API_KEY || !env.EMAIL_MITTENTE) return false;
+  const quando = `${dataIn("it", p.data)} alle ${p.ora}`;
+  const daConfermare = p.stato === "in_attesa";
+  const righe = [
+    daConfermare ? "Nuova prenotazione online da confermare." : "Nuova prenotazione online, confermata in automatico.",
+    "",
+    `Quando: ${quando}`,
+    `Persone: ${p.persone}`,
+    `Nome: ${p.nome}`,
+    `Telefono: ${p.telefono || "–"}`,
+    `Email: ${p.email || "–"}`,
+    p.occasione ? `Occasione: ${NOMI_OCCASIONE[p.occasione] ?? p.occasione}` : null,
+    p.note ? `Richieste: ${p.note}` : null,
+    `Codice: ${p.codice}`,
+    "",
+    daConfermare ? `Confermala o rifiutala dal pannello: ${origine}/admin` : `Pannello: ${origine}/admin`,
+    p.email ? "Rispondi a questa email per scrivere al cliente." : null,
+  ].filter((r) => r !== null);
+  try {
+    await inviaEmail(
+      env,
+      a,
+      `${daConfermare ? "Da confermare" : "Nuova prenotazione"}: ${p.nome}, ${quando}, ${personeIn("it", p.persone)}`,
+      righe.join("\n"),
+      { rispondiA: p.email },
+    );
+    return true;
+  } catch (e) {
+    console.error("Avviso al ristorante non inviato", e);
+    return false;
+  }
+}
+
 /** Dove arrivano le risposte alle email della piattaforma (inviti, password, iscrizioni). */
 export const emailPiattaforma = (env) => env.EMAIL_RISPONDI_A || env.SUPERADMIN_EMAIL || null;
 

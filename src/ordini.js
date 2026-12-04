@@ -3,7 +3,7 @@ import { accreditaPunti, stornaPunti } from "./fidelity.js";
 import { attivaGift } from "./buoni.js";
 import { slotDelGiorno, trovaOCreaCliente } from "./disponibilita.js";
 import { dataIn, erroreIn, linguaRichiesta, linguaValida, tipoOrdineIn } from "./lingue.js";
-import { CANALI, consegna, formatoEuro, registraInvioManuale, testoModello, tokenPer, tokenPerValido } from "./notifiche.js";
+import { CANALI, consegna, emailRistorante, formatoEuro, inviaEmail, registraInvioManuale, testoModello, tokenPer, tokenPerValido } from "./notifiche.js";
 import { creaPagamento, eventoStripe, stripeAttivo } from "./pagamenti.js";
 import {
   ErroreRichiesta,
@@ -100,7 +100,7 @@ export async function fasceOrdini(request, url, env) {
   return json({ data, fasce: await fasceLibere(env, await leggiImpostazioni(env), data) });
 }
 
-export async function nuovoOrdine(request, env) {
+export async function nuovoOrdine(request, env, ctx) {
   const corpo = await leggiJson(request);
   if (corpo.sito) return json({ id: crypto.randomUUID(), codice: codiceCasuale(), token: "x", stato: "nuovo" }, 201);
   const lingua = linguaRichiesta(request, null, corpo);
@@ -212,7 +212,63 @@ export async function nuovoOrdine(request, env) {
       throw e;
     }
   }
+  // Pagamento al ritiro o alla consegna: l'ordine vale subito. Online: l'avviso parte quando Stripe conferma il pagamento.
+  ctx?.waitUntil(avvisaOrdine(env, imp, id, origine));
   return json({ id, codice, token, stato: "nuovo", totale }, 201);
+}
+
+/**
+ * Avviso al ristorante per un nuovo ordine da evadere, all'email del ristorante (Impostazioni).
+ * Rispondendo si scrive al cliente. Un errore resta nei log: l'ordine compare comunque nel pannello.
+ */
+export async function avvisaOrdine(env, imp, id, origine) {
+  const a = emailRistorante(env, imp);
+  if (!a || !env.RESEND_API_KEY || !env.EMAIL_MITTENTE) return false;
+  try {
+    const o = await env.DB.prepare(
+      "SELECT codice, tipo, data, ora, nome, telefono, email, indirizzo, cap, note, subtotale, spese_consegna, totale, pagamento, pagato FROM ordini WHERE id = ? AND ristorante_id = ?",
+    )
+      .bind(id, env.RID)
+      .first();
+    if (!o) return false;
+    const righe = (await righeDi(env, [id])).get(id) ?? [];
+    const euro = (c) => formatoEuro("it", c);
+    const consegnaADomicilio = o.tipo === "consegna";
+    const quando = `${dataIn("it", o.data)} alle ${o.ora}`;
+    const testo = [
+      consegnaADomicilio ? "Nuovo ordine online con consegna a domicilio." : "Nuovo ordine online da asporto.",
+      "",
+      `${consegnaADomicilio ? "Consegna" : "Ritiro"}: ${quando}`,
+      `Nome: ${o.nome}`,
+      `Telefono: ${o.telefono || "–"}`,
+      `Email: ${o.email || "–"}`,
+      consegnaADomicilio ? `Indirizzo: ${o.indirizzo}, ${o.cap}` : null,
+      "",
+      "Piatti:",
+      ...righe.map((r) => `- ${r.quantita} × ${r.nome}  ${euro(r.prezzo * r.quantita)}`),
+      "",
+      consegnaADomicilio ? `Subtotale: ${euro(o.subtotale)}` : null,
+      consegnaADomicilio ? `Spese di consegna: ${euro(o.spese_consegna)}` : null,
+      `Totale: ${euro(o.totale)}`,
+      `Pagamento: ${o.pagato ? "pagato online" : consegnaADomicilio ? "da incassare alla consegna" : "da incassare al ritiro"}`,
+      o.note ? `Note: ${o.note}` : null,
+      `Codice: ${o.codice}`,
+      "",
+      `Pannello ordini: ${origine}/admin#ordini`,
+      o.email ? "Rispondi a questa email per scrivere al cliente." : null,
+    ].filter((r) => r !== null);
+    await inviaEmail(
+      env,
+      a,
+      `Nuovo ordine ${consegnaADomicilio ? "con consegna" : "da asporto"}: ${o.nome}, ${quando}, ${euro(o.totale)}`,
+      testo.join("\n"),
+      { rispondiA: o.email },
+    );
+    return true;
+  } catch (e) {
+    console.error("Avviso ordine al ristorante non inviato", e);
+    return false;
+  }
 }
 
 async function righeDi(env, ids) {
@@ -379,9 +435,11 @@ export async function webhookStripe(request, env) {
   if (evento.type === "checkout.session.completed" && sessione.payment_status === "paid") {
     if (tipo === "gift") await attivaGift(env, id, origine, sessione.id);
     if (tipo === "ordine") {
-      await env.DB.prepare("UPDATE ordini SET pagato = 1, stato = 'nuovo', aggiornato_il = ? WHERE id = ? AND ristorante_id = ? AND stato IN ('in_attesa_pagamento', 'annullato')")
+      const pagato = await env.DB.prepare("UPDATE ordini SET pagato = 1, stato = 'nuovo', aggiornato_il = ? WHERE id = ? AND ristorante_id = ? AND stato IN ('in_attesa_pagamento', 'annullato')")
         .bind(new Date().toISOString(), id, env.RID)
         .run();
+      // Solo al primo evento: Stripe può ripetere lo stesso webhook.
+      if (pagato.meta.changes) await avvisaOrdine(env, await leggiImpostazioni(env), id, origine);
     }
   }
   if (evento.type === "checkout.session.expired" && tipo === "ordine") {

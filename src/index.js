@@ -183,7 +183,7 @@ async function apiPubblica(request, env, url, ctx) {
   if (p === "/api/qr" && m === "GET") return qrCode(url, env);
   if (p === "/api/ordini/info" && m === "GET") return infoOrdini(env);
   if (p === "/api/ordini/fasce" && m === "GET") return fasceOrdini(request, url, env);
-  if (p === "/api/ordini" && m === "POST") return nuovoOrdine(request, env);
+  if (p === "/api/ordini" && m === "POST") return nuovoOrdine(request, env, ctx);
   const ordine = p.match(/^\/api\/ordini\/([0-9a-f-]{36})$/);
   if (ordine && m === "GET") return leggiOrdine(request, env, ordine[1]);
   if (p === "/api/gift" && m === "GET") return infoGift(env);

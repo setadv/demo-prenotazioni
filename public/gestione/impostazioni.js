@@ -157,7 +157,7 @@ export async function vistaImpostazioni(contenitore) {
             "email",
             i.email,
             { type: "email", maxlength: 120 },
-            "Non compare ai clienti: riceve le loro risposte alle email di conferma, recensione e ordine.",
+            "Non compare ai clienti. Riceve l'avviso di ogni nuova prenotazione e ordine online, e le risposte dei clienti alle email di conferma, recensione e ordine.",
           ),
           campo("Indirizzo", "indirizzo", i.indirizzo, { maxlength: 120, largo: true }),
           campo("Descrizione", "descrizione", i.descrizione, { maxlength: 500, multiriga: true, largo: true }),

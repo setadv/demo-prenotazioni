@@ -1,4 +1,4 @@
-import { CANALI, inviaConferma, tokenPrenotazione, tokenValido } from "./notifiche.js";
+import { CANALI, avvisaRistorante, inviaConferma, tokenPrenotazione, tokenValido } from "./notifiche.js";
 import { ALTRE_LINGUE, LINGUE, erroreIn, linguaRichiesta, modelloIn } from "./lingue.js";
 import {
   calcolaDisponibilita,
@@ -139,7 +139,9 @@ export async function nuovaPrenotazione(request, env, ctx) {
   if (tavolo === false) throw new ErroreRichiesta(erroreIn(lingua, "occupato"), 409);
 
   await registraTentativo(env, chiave);
-  if (riga.stato === "confermata") ctx.waitUntil(inviaConferma(env, imp, riga, new URL(request.url).origin));
+  const origine = new URL(request.url).origin;
+  if (riga.stato === "confermata") ctx.waitUntil(inviaConferma(env, imp, riga, origine));
+  ctx.waitUntil(avvisaRistorante(env, imp, riga, origine));
   return json({ id: riga.id, codice: riga.codice, token, stato: riga.stato, sconto: riga.sconto, canale }, 201);
 }
 

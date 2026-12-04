@@ -144,7 +144,8 @@ Chi le riceve e a chi risponde:
 | Email | Mittente | Rispondi a |
 |---|---|---|
 | Conferma, recensione, sondaggio, premio, ordine, gift card | `"Nome del ristorante" <notifiche@mail.tavoloqui.it>` | email del ristorante (Impostazioni › Il ristorante), altrimenti l'email del referente nella scheda in /piattaforma |
-| Invito utente e "password dimenticata" | nome del ristorante se l'invito parte dal pannello, altrimenti `tavoloqui` | `EMAIL_RISPONDI_A` o `SUPERADMIN_EMAIL` |
+| Avviso al ristorante di una nuova prenotazione online o di un nuovo ordine d'asporto o consegna (all'email del ristorante, se impostata; un ordine pagato online si avvisa solo a pagamento riuscito) | `"Nome del ristorante" <notifiche@mail.tavoloqui.it>` | l'email del cliente |
+| Invito utente e "password dimenticata" | `tavoloqui` (il testo nomina il pannello del ristorante) | `EMAIL_RISPONDI_A` o `SUPERADMIN_EMAIL` |
 | Benvenuto dopo l'iscrizione | `tavoloqui` | `EMAIL_RISPONDI_A` o `SUPERADMIN_EMAIL` |
 | Avviso di nuova iscrizione al super admin | `tavoloqui` | l'email del nuovo iscritto |
 

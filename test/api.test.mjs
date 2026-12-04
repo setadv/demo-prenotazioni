@@ -439,8 +439,17 @@ test("la conferma del gestore invia l'email con il link personale", async () => 
   const data = sposta(MARTEDI, 35);
   const pren = await (await prenota({ data, ora: "20:00", nome: "Laura Verdi", telefono: "333 8888888", email: "laura@esempio.it", canale: "email" }, "10.7.0.1")).json();
   assert.equal(pren.stato, "in_attesa");
+  // Il ristorante riceve subito l'avviso; rispondendo scrive alla cliente.
+  const avviso = await attendiInvio((v) => v.json?.to?.[0] === "info@melograno.it" && v.json.text.includes(pren.codice));
+  assert.ok(avviso, "avviso al ristorante non inviato");
+  assert.match(avviso.json.subject, /^Da confermare: Laura Verdi, .+ alle 20:00, 2 persone$/);
+  assert.match(avviso.json.text, /Telefono: 333 8888888/);
+  assert.equal(avviso.json.reply_to, "laura@esempio.it");
   assert.equal(inviati.some((v) => v.json?.to?.[0] === "laura@esempio.it"), false);
   assert.equal((await admin(`/api/admin/prenotazioni/${pren.id}`, { method: "PATCH", body: { stato: "confermata" } })).status, 200);
+  // Il pannello ricarica l'agenda appena il server risponde: l'esito dell'invio deve esserci già.
+  const subito = (await (await admin(`/api/admin/agenda?data=${data}`)).json()).prenotazioni.find((p) => p.id === pren.id);
+  assert.equal(subito.notifica?.esito, "inviata", "dopo la conferma l'agenda mostra già l'email inviata");
   const email = await attendiInvio((v) => v.json?.to?.[0] === "laura@esempio.it");
   assert.ok(email, "email non inviata");
   assert.equal(email.auth, "Bearer re_finta");
@@ -921,9 +930,22 @@ test("asporto e consegna: carrello, fasce, minimo, zone, stati e pagamento onlin
   assert.equal(o.totale, 3 * 1300 + 850, "i prezzi li calcola il server");
   const letto = await (await chiama(`/api/ordini/${o.id}`, { headers: { "x-ordine-token": o.token } })).json();
   assert.deepEqual(letto.righe.map((x) => [x.nome, x.quantita]), [["Risotto alla zucca", 3], ["Margherita", 1]]);
+  // Il ristorante (email impostata nel test della conferma) riceve l'avviso; rispondendo scrive al cliente.
+  const avvisoRistorante = (codice) => attendiInvio((v) => v.json?.to?.[0] === "info@melograno.it" && v.json.text.includes(`Codice: ${codice}`));
+  const avviso = await avvisoRistorante(o.codice);
+  assert.ok(avviso, "avviso dell'ordine al ristorante non inviato");
+  assert.match(avviso.json.subject, /^Nuovo ordine da asporto: Olga Ordini, .+, 47,50/);
+  assert.match(avviso.json.text, /- 3 × Risotto alla zucca {2}39,00/);
+  assert.match(avviso.json.text, /Pagamento: da incassare al ritiro/);
+  assert.equal(avviso.json.reply_to, "olga@esempio.it");
 
   const consegna = await (await ordina({ tipo: "consegna", ora: fasce[1].ora, indirizzo: "Via Roma 1", cap: "80031", righe: [{ id: "risotto", quantita: 2 }] })).json();
   assert.equal(consegna.totale, 2600 + 300);
+  const avvisoConsegna = await avvisoRistorante(consegna.codice);
+  assert.match(avvisoConsegna.json.subject, /^Nuovo ordine con consegna:/);
+  assert.match(avvisoConsegna.json.text, /Indirizzo: Via Roma 1, 80031/);
+  assert.match(avvisoConsegna.json.text, /Spese di consegna: 3,00/);
+  assert.match(avvisoConsegna.json.text, /da incassare alla consegna/);
 
   assert.equal((await modulo("ordini", { consegna_cap: "80031, 80032", ordini_max_fascia: 1 })).status, 200);
   assert.equal((await ordina({ tipo: "consegna", ora: fasce[2].ora, indirizzo: "Via Roma 1", cap: "00100", righe: [{ id: "risotto", quantita: 2 }] })).status, 400);
@@ -953,7 +975,13 @@ test("asporto e consegna: carrello, fasce, minimo, zone, stati e pagamento onlin
   assert.match(online.url_pagamento, /checkout\.stripe\.com/);
   let elenco = await (await admin(`/api/admin/ordini?data=${data}`)).json();
   assert.equal(elenco.ordini.some((x) => x.id === online.id), false);
+  await new Promise((f) => setTimeout(f, 300));
+  const avvisiOnline = () => inviati.filter((v) => v.json?.to?.[0] === "info@melograno.it" && v.json.text.includes(`Codice: ${online.codice}`));
+  assert.equal(avvisiOnline().length, 0, "un ordine non ancora pagato non si avvisa");
   await eventoStripe("checkout.session.completed", { id: "cs_o", payment_status: "paid", metadata: { tipo: "ordine", id: online.id } });
+  await eventoStripe("checkout.session.completed", { id: "cs_o", payment_status: "paid", metadata: { tipo: "ordine", id: online.id } });
+  assert.equal(avvisiOnline().length, 1, "avviso una sola volta, al pagamento, anche se Stripe ripete l'evento");
+  assert.match(avvisiOnline()[0].json.text, /Pagamento: pagato online/);
   elenco = await (await admin(`/api/admin/ordini?data=${data}`)).json();
   const pagato = elenco.ordini.find((x) => x.id === online.id);
   assert.equal(pagato.stato, "nuovo");

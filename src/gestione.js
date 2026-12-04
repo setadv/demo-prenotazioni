@@ -170,10 +170,22 @@ export async function nuovaPrenotazioneGestore(request, env, ctx) {
     tavolo = await inserisciPrenotazione(env, riga, []);
   }
   if (riga.stato === "confermata" && (telefono || email)) {
-    ctx.waitUntil(inviaConferma(env, imp, riga, new URL(request.url).origin));
+    await attendiInvio(ctx, inviaConferma(env, imp, riga, new URL(request.url).origin));
   }
   if (riga.stato === "arrivata") ctx.waitUntil(puntiVisita(env, riga, new URL(request.url).origin));
   return json({ id: riga.id, codice: riga.codice, tavolo_id: tavolo || null }, 201);
+}
+
+/**
+ * La conferma parte mentre si risponde al pannello, che subito dopo ricarica l'agenda:
+ * si aspetta l'esito (di solito meno di un secondo) così l'agenda mostra già "inviata".
+ * Se il servizio è lento si risponde dopo `ms` e l'invio continua in sottofondo.
+ */
+async function attendiInvio(ctx, invio, ms = 4000) {
+  ctx.waitUntil(invio);
+  let timer;
+  await Promise.race([invio, new Promise((fine) => (timer = setTimeout(fine, ms)))]);
+  clearTimeout(timer);
 }
 
 /** Punti fedeltà per una visita: una sola volta per prenotazione. */
@@ -225,7 +237,7 @@ export async function modificaPrenotazione(request, env, id, ctx) {
     const p = await env.DB.prepare("SELECT id, codice, data, ora, persone, nome, telefono, email, canale, lingua FROM prenotazioni_v2 WHERE id = ? AND ristorante_id = ?")
       .bind(id, env.RID)
       .first();
-    if (p.telefono || p.email) ctx.waitUntil(inviaConferma(env, await leggiImpostazioni(env), p, new URL(request.url).origin));
+    if (p.telefono || p.email) await attendiInvio(ctx, inviaConferma(env, await leggiImpostazioni(env), p, new URL(request.url).origin));
   }
   if (stato === "arrivata" && attuale.stato !== "arrivata") {
     const p = await env.DB.prepare("SELECT id, codice, cliente_id, canale FROM prenotazioni_v2 WHERE id = ?").bind(id).first();
