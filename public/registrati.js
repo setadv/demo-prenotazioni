@@ -57,6 +57,54 @@ async function avvia() {
   }
 }
 
+/** Cosa non va in un campo, in parole semplici; null se è a posto. */
+function problemaCampo(input) {
+  const v = input.validity;
+  const valore = input.value.trim();
+  switch (input.name) {
+    case "nome_locale":
+      return valore.length < 2 ? "Nome del ristorante: scrivilo (almeno 2 caratteri)." : null;
+    case "nome":
+      return valore.length < 2 ? "Il tuo nome e cognome: scrivilo (almeno 2 caratteri)." : null;
+    case "email":
+      if (!valore) return "Email: scrivila, ti serve per entrare nel pannello.";
+      return v.typeMismatch ? `Email: «${valore}» non sembra un indirizzo valido (es. nome@ristorante.it).` : null;
+    case "password": {
+      if (!input.value) return "Password: scegline una di almeno 10 caratteri.";
+      const mancano = 10 - input.value.length;
+      return mancano > 0 ? `Password: è troppo corta, aggiungi ancora ${mancano} ${mancano === 1 ? "carattere" : "caratteri"} (almeno 10).` : null;
+    }
+    case "consenso":
+      return input.checked ? null : "Accetta le condizioni del servizio per continuare.";
+    default:
+      return v.valid ? null : `${input.closest("label")?.firstChild?.textContent.trim() || "Un campo"}: controlla il valore.`;
+  }
+}
+
+/** Elenca i campi da sistemare, li evidenzia e porta il cursore sul primo. Restituisce true se è tutto a posto. */
+function controllaModulo(modulo) {
+  const errore = $("errore");
+  const campi = [...modulo.querySelectorAll("input[name]:not([name=sito])")];
+  const problemi = [];
+  for (const input of campi) {
+    const p = problemaCampo(input);
+    input.toggleAttribute("aria-invalid", Boolean(p));
+    if (p) problemi.push({ input, testo: p });
+  }
+  if (!problemi.length) return true;
+  const lista = el("ul");
+  for (const p of problemi) lista.append(el("li", null, p.testo));
+  errore.replaceChildren(el("strong", null, problemi.length === 1 ? "Da sistemare prima di continuare:" : `Da sistemare prima di continuare (${problemi.length}):`), lista);
+  errore.hidden = false;
+  problemi[0].input.focus();
+  return false;
+}
+
+$("modulo").addEventListener("input", (e) => {
+  // Il campo smette di essere rosso appena viene corretto.
+  if (e.target.hasAttribute("aria-invalid") && !problemaCampo(e.target)) e.target.removeAttribute("aria-invalid");
+});
+
 $("modulo").addEventListener("submit", async (e) => {
   e.preventDefault();
   const errore = $("errore");
@@ -65,11 +113,7 @@ $("modulo").addEventListener("submit", async (e) => {
   const corpo = Object.fromEntries(d);
   corpo.consenso = d.get("consenso") === "on";
   corpo.piano = piano;
-  if (!e.target.checkValidity() || !corpo.consenso) {
-    errore.textContent = !corpo.consenso ? "Per continuare accetta le condizioni del servizio." : "Completa i campi obbligatori: nome del locale, il tuo nome, email e una password di almeno 10 caratteri.";
-    errore.hidden = false;
-    return;
-  }
+  if (!controllaModulo(e.target)) return;
   const bottone = $("invia");
   bottone.disabled = true;
   bottone.textContent = "Creo il tuo ristorante…";

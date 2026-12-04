@@ -729,6 +729,11 @@ input.largo { width: 100%; }
 .iscrizione .spunta { margin: 0 0 1rem; }
 .iscrizione .spunta a, .iscrizione .legenda a { color: var(--melograno); }
 .nascosto { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+/* Campi da sistemare nell'iscrizione: bordo rosso e elenco puntato nel messaggio */
+.iscrizione input[aria-invalid] { border-color: #c0392b; box-shadow: 0 0 0 3px #fbe1dd; }
+.iscrizione .spunta:has(input[aria-invalid]) { color: #a5281b; }
+.iscrizione #errore ul { margin: .35rem 0 0; padding-left: 1.2rem; }
+.iscrizione #errore li + li { margin-top: .2rem; }
 @media (max-width: 760px) {
   .iscrizione.pagina { display: block; }
   .iscrizione .insegna { position: static; height: auto; }
