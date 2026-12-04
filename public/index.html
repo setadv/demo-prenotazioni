@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Prenota un tavolo</title>
-  <meta name="description" content="Demo di prenotazione tavoli realizzata da SETADV. Ristorante inventato.">
+  <meta name="description" content="Demo di prenotazione tavoli con tavoloqui. Ristorante inventato.">
   <link rel="stylesheet" href="/stile.css">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml">
 </head>
 <body class="pagina">
   <aside class="insegna">
@@ -21,7 +23,7 @@
     </div>
     <img id="foto" class="foto" alt="La sala del ristorante" hidden>
     <p id="descrizione" class="descrizione"></p>
-    <p class="avviso" data-t="avviso_demo">Demo di SETADV: ristorante e prenotazioni sono inventati. Non inserire dati reali.</p>
+    <p class="avviso" data-t="avviso_demo">Demo di tavoloqui: ristorante e prenotazioni sono inventati. Non inserire dati reali.</p>
   </aside>
 
   <main class="prenota">
@@ -116,6 +118,7 @@
       <p><a class="apri-menu torna" href="/menu" target="_blank" rel="noopener" data-t="vedi_menu">Guarda il menù</a></p>
       <button id="nuova" class="azione" type="button" data-t="nuova">Fai un'altra prenotazione</button>
     </section>
+    <p class="firma-piattaforma"><a href="/registrati">Prenotazioni con <img src="/marchio/logo.svg" alt="tavoloqui" width="84" height="19"></a></p>
   </main>
   <script src="/prenota.js" type="module"></script>
 </body>

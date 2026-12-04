@@ -436,3 +436,10 @@ input::placeholder, textarea::placeholder { color: #70837b; }
   .piatto-ordine .stepper { grid-column: 1 / -1; justify-content: flex-end; }
   .scala-dieci { grid-template-columns: repeat(6, 1fr); }
 }
+
+/* Firma della piattaforma in fondo alle pagine pubbliche del ristorante */
+.firma-piattaforma { margin: 2.5rem 0 0; font-size: .8rem; text-align: center; }
+.firma-piattaforma a { display: inline-flex; align-items: center; gap: .4rem; color: var(--grigio); text-decoration: none; }
+.firma-piattaforma a:hover { color: var(--bottiglia); }
+.firma-piattaforma img { width: 84px; height: auto; }
+@media print { .firma-piattaforma { display: none; } }

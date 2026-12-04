@@ -1,0 +1,54 @@
+/*
+ * Grafica Tavoloqui per le pagine della piattaforma (pannello, iscrizione, accesso, Super Admin).
+ * Si carica dopo stile.css e admin.css e ne sostituisce colori e caratteri.
+ * Le pagine pubbliche dei ristoranti non la caricano: restano con lo stile del locale.
+ * Regole del marchio: brand book Tavoloqui (colori, caratteri, uso del logo).
+ */
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* Palette Tavoloqui sui nomi di colore già usati dal pannello */
+  --melograno: #14523f;        /* Verde Tavolo: pulsanti principali, titoli */
+  --melograno-scuro: #0d3a2c;
+  --seme: #f06a4b;             /* Corallo: accenti grafici */
+  --celadon: #eaf3ee;          /* Menta: fondi chiari */
+  --celadon-scuro: #d5e3db;
+  --bottiglia: #10231c;        /* Notte: barra, testi */
+  --grigio: #4a5c54;
+  --linea: #c5d6cc;
+  --ocra: #f06a4b;             /* evidenze (avvisi, stati) in Corallo */
+  --ocra-chiaro: #fde3dc;
+  --rosa-chiaro: #fde3dc;
+}
+
+body { font-family: "Inter", system-ui, sans-serif; }
+h1, h2, h3, legend { font-family: "Fraunces", Georgia, serif; font-weight: 600; letter-spacing: -.01em; }
+
+/* Logo nelle schermate di accesso e iscrizione */
+.marchio { display: block; width: 170px; height: auto; margin: 0 0 1.25rem; }
+.accesso .marchio { margin-inline: auto; }
+.insegna .marchio { width: 190px; }
+
+/* Simbolo nella barra del pannello, prima del nome del locale */
+.barra .nome-locale { display: flex; align-items: center; gap: .55rem; }
+.barra .nome-locale::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: url("/marchio/simbolo-bianco.svg") center / contain no-repeat;
+}
+
+/* Testi chiari sulla colonna verde dell'iscrizione */
+.insegna-testo p + p, .insegna .avviso, .insegna .sottotitolo { color: #cfe6da; }

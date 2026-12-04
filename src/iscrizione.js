@@ -84,12 +84,12 @@ async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, i
     inviaEmail(
       env,
       email,
-      `Benvenuto: ${r.nome} è pronto`,
-      `Ciao ${nome},\n\nil tuo ristorante è attivo in prova gratuita per ${giorni} giorni, fino al ${r.prova_fino}.\n\n` +
+      `Benvenuto in tavoloqui: ${r.nome} è pronto`,
+      `Ciao ${nome},\n\nbenvenuto in tavoloqui! Il tuo ristorante è attivo in prova gratuita per ${giorni} giorni, fino al ${r.prova_fino}.\n\n` +
         `Pannello di gestione: ${origine}/admin (entra con ${email} e la password che hai scelto)\n` +
         `Pagina di prenotazione per i clienti: ${indirizzo}\n\n` +
-        `Primi passi consigliati:\n1. Impostazioni: indirizzo, telefono, orari e chiusure\n2. Mappa tavoli: disegna la tua sala\n3. Menù: inserisci i piatti e stampa i QR per i tavoli\n\n` +
-        `Rispondi a questa email per qualsiasi domanda.`,
+        `Primi passi consigliati:\n1. Impostazioni: indirizzo, telefono, orari e chiusure\n2. Impostazioni › Disposizione tavoli: disegna la tua sala\n3. Menù: inserisci i piatti e stampa i QR per i tavoli\n\n` +
+        `Rispondi a questa email per qualsiasi domanda.\n\nIl team di tavoloqui`,
     ),
   ];
   if (env.SUPERADMIN_EMAIL) {
