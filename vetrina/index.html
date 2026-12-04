@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tavoloqui: prenotazioni online per il tuo ristorante</title>
+  <meta name="description" content="Prenotazioni online senza commissioni, menù con QR, recensioni e WhatsApp per il tuo ristorante. Prova gratuita di 14 giorni.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root {
+      --verde: #14523f;
+      --verde-scuro: #0d3a2c;
+      --corallo: #f06a4b;
+      --menta: #eaf3ee;
+      --notte: #10231c;
+      --grigio: #4a5c54;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--notte);
+      background: #fff;
+    }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+    a { color: var(--verde); }
+    .contenitore { max-width: 1040px; margin: 0 auto; padding: 0 1.25rem; }
+    header { padding: 1.25rem 0; }
+    header .contenitore { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    header img { width: 170px; height: auto; display: block; }
+    header a.accedi { font-weight: 600; text-decoration: none; }
+    .apertura { background: var(--menta); padding: 4rem 0 4.5rem; }
+    .apertura h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 1rem; max-width: 18ch; color: var(--verde-scuro); }
+    .apertura p { font-size: 1.2rem; color: var(--grigio); max-width: 46ch; margin: 0 0 2rem; }
+    .azioni { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .pulsante {
+      display: inline-block; padding: .85rem 1.4rem; border-radius: 10px;
+      font-weight: 600; text-decoration: none; border: 2px solid var(--verde);
+    }
+    .pulsante.principale { background: var(--verde); color: #fff; }
+    .pulsante.principale:hover { background: var(--verde-scuro); border-color: var(--verde-scuro); }
+    .pulsante.secondario { color: var(--verde); background: transparent; }
+    .nota { font-size: .95rem; color: var(--grigio); margin-top: 1rem; }
+    .apertura .contenitore { display: grid; gap: 2.5rem; align-items: center; }
+    .apertura figure { margin: 0; }
+    .apertura figure img {
+      display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+      border-radius: 16px; box-shadow: 0 18px 40px rgba(16, 35, 28, .18);
+    }
+    @media (min-width: 860px) {
+      .apertura .contenitore { grid-template-columns: 1.05fr 1fr; }
+    }
+    footer .contatti { display: flex; flex-wrap: wrap; gap: 1rem; }
+    footer .credito { flex-basis: 100%; font-size: .8rem; }
+    .vantaggi { padding: 4rem 0; }
+    .vantaggi h2 { font-size: 1.9rem; margin: 0 0 2rem; color: var(--verde-scuro); }
+    .griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; list-style: none; padding: 0; margin: 0; }
+    .griglia li { border-top: 4px solid var(--corallo); padding-top: 1rem; }
+    .griglia strong { display: block; font-size: 1.1rem; margin-bottom: .3rem; }
+    .griglia span { color: var(--grigio); }
+    .chiusura { background: var(--verde); color: #fff; padding: 3.5rem 0; text-align: center; }
+    .chiusura h2 { margin: 0 0 1.5rem; font-size: 1.8rem; }
+    .chiusura .pulsante { background: #fff; color: var(--verde); border-color: #fff; }
+    footer { padding: 2rem 0; font-size: .9rem; color: var(--grigio); }
+    footer .contenitore { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="contenitore">
+      <a href="/"><img src="logo.svg" alt="tavoloqui" width="170" height="38"></a>
+      <a class="accedi" href="https://app.tavoloqui.it/admin">Accedi</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="apertura">
+      <div class="contenitore">
+        <div>
+        <h1>Il tuo ristorante, prenotabile online da oggi</h1>
+        <p>Prenotazioni senza commissioni sui coperti, menù con QR, conferme automatiche e più recensioni. Tutto in un solo pannello.</p>
+        <div class="azioni">
+          <a class="pulsante principale" href="https://app.tavoloqui.it/registrati">Prova gratis per 14 giorni</a>
+          <a class="pulsante secondario" href="https://app.tavoloqui.it/admin">Sei già cliente? Accedi</a>
+        </div>
+        <p class="nota">Senza carta di credito. Pronto in due minuti.</p>
+        </div>
+        <figure>
+          <img src="foto-tavoli.jpg" alt="Sala di un ristorante con i tavoli apparecchiati per la cena" width="1600" height="1067">
+        </figure>
+      </div>
+    </section>
+
+    <section class="vantaggi">
+      <div class="contenitore">
+        <h2>Cosa fa tavoloqui per te</h2>
+        <ul class="griglia">
+          <li><strong>Prenotazioni 24 ore su 24</strong><span>Dal tuo sito, da Google e dai social, con i tavoli assegnati in automatico.</span></li>
+          <li><strong>Menù online con QR</strong><span>Un QR per ogni tavolo, con allergeni e cinque lingue.</span></li>
+          <li><strong>Meno tavoli vuoti</strong><span>Conferme e promemoria via email, SMS o WhatsApp.</span></li>
+          <li><strong>Più recensioni</strong><span>Dopo la visita il cliente riceve il link giusto al momento giusto.</span></li>
+          <li><strong>I clienti restano tuoi</strong><span>Schede, compleanni, preferenze ed esportazione quando vuoi.</span></li>
+          <li><strong>Asporto, gift card e raccolta punti</strong><span>Le funzioni in più si attivano con il piano che scegli.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chiusura">
+      <div class="contenitore">
+        <h2>Provalo sul tuo locale</h2>
+        <a class="pulsante" href="https://app.tavoloqui.it/registrati">Inizia la prova gratuita</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="contenitore">
+      <span>© tavoloqui</span>
+      <span class="contatti">
+        <a href="tel:+393939385758">+39 393 938 5758</a>
+        <a href="https://wa.me/393939385758">WhatsApp</a>
+        <a href="mailto:demo@setadv.com">Email</a>
+      </span>
+      <span class="credito">Foto di SARA su <a href="https://unsplash.com/photos/z-lAPXXq6Co">Unsplash</a></span>
+    </div>
+  </footer>
+</body>
+</html>

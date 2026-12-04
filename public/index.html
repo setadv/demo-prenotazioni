@@ -4,54 +4,97 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Osteria del Melograno, prenota un tavolo</title>
-  <meta name="description" content="Demo di prenotazione tavoli realizzata da SETADV. Ristorante inventato.">
+  <title>Prenota un tavolo</title>
+  <meta name="description" content="Demo di prenotazione tavoli con tavoloqui. Ristorante inventato.">
   <link rel="stylesheet" href="/stile.css">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml">
 </head>
 <body class="pagina">
   <aside class="insegna">
+    <div id="scelta-lingua" class="scelta-lingua"></div>
     <div class="insegna-testo">
-      <h1>Osteria del Melograno</h1>
-      <p>Pranzo dalle 12:30, cena dalle 19:30.</p>
+      <img id="logo" class="logo" alt="" hidden>
+      <h1 id="nome-ristorante">Prenota un tavolo</h1>
+      <p id="indirizzo"></p>
+      <p id="prezzo"></p>
+      <a class="link-menu apri-menu" href="/menu" target="_blank" rel="noopener" data-t="vedi_menu">Guarda il menù</a>
+      <p id="link-moduli" class="link-moduli"></p>
     </div>
-    <img id="foto" class="foto" alt="La sala dell'osteria" hidden>
-    <p class="avviso">Demo di SETADV: ristorante e prenotazioni sono inventati. Non inserire dati reali.</p>
+    <img id="foto" class="foto" alt="La sala del ristorante" hidden>
+    <p id="descrizione" class="descrizione"></p>
+    <p class="avviso" data-t="avviso_demo">Demo di tavoloqui: ristorante e prenotazioni sono inventati. Non inserire dati reali.</p>
   </aside>
 
   <main class="prenota">
     <form id="modulo" novalidate>
+      <p class="invito-menu">
+        <span data-t="menu_invito">Vuoi sapere cosa si mangia?</span>
+        <a class="secondario apri-menu" href="/menu" target="_blank" rel="noopener"><span data-t="vedi_menu">Guarda il menù</span><span class="visivamente-nascosto" data-t="nuova_scheda">(si apre in una nuova scheda)</span></a>
+      </p>
       <fieldset>
-        <legend>Quando vieni?</legend>
-        <div id="giorni" class="giorni"></div>
+        <legend data-t="quanti">Quanti siete?</legend>
+        <div id="persone" class="scelte" role="radiogroup" aria-label="Numero di persone" data-t-aria="numero_persone"></div>
+        <p id="gruppi" class="legenda"></p>
       </fieldset>
 
       <fieldset>
-        <legend>Quante persone?</legend>
-        <div class="contatore">
-          <button type="button" id="meno" aria-label="Una persona in meno">&minus;</button>
-          <output id="persone" aria-live="polite">2</output>
-          <button type="button" id="piu" aria-label="Una persona in più">+</button>
-        </div>
+        <legend data-t="quando">Quando?</legend>
+        <div id="calendario" class="calendario"></div>
+        <p id="data-scelta" class="data-scelta" aria-live="polite"></p>
       </fieldset>
 
       <fieldset>
-        <legend>A che ora?</legend>
-        <p class="legenda"><i class="seggiola occupata"></i> occupato <i class="seggiola tua"></i> il tuo tavolo <i class="seggiola"></i> libero</p>
-        <div id="fasce" class="fasce" aria-live="polite"><p class="stato">Carico i posti disponibili.</p></div>
+        <legend data-t="a_che_ora">A che ora?</legend>
+        <div id="fasce" aria-live="polite"><p class="stato" data-t="carico_orari">Carico gli orari disponibili.</p></div>
+        <p id="promo-scelta" class="promo-nota" hidden></p>
       </fieldset>
 
       <fieldset>
-        <legend>A che nome?</legend>
+        <legend data-t="tuoi_dati">I tuoi dati</legend>
         <div class="campi">
-          <label>Nome
-            <input name="nome" autocomplete="off" required minlength="2" maxlength="80" placeholder="Maria Esposito">
+          <label><span data-t="nome">Nome e cognome</span>
+            <input name="nome" autocomplete="name" required minlength="2" maxlength="80" placeholder="Maria Esposito">
           </label>
-          <label>Telefono o email
-            <input name="contatto" autocomplete="off" required minlength="5" maxlength="120" placeholder="333 0000000">
+          <label><span data-t="telefono">Telefono</span>
+            <input name="telefono" type="tel" autocomplete="tel" required maxlength="30" placeholder="333 0000000">
           </label>
-          <label class="largo">Note per la sala (facoltativo)
-            <textarea name="note" rows="2" maxlength="300" placeholder="Seggiolone, intolleranze, anniversario"></textarea>
+          <label><span id="etichetta-email">Email</span>
+            <input name="email" type="email" autocomplete="email" maxlength="254" placeholder="maria@esempio.it">
           </label>
+          <label><span data-t="occasione">Occasione</span>
+            <select name="occasione">
+              <option value="" data-t="occ_nessuna">Nessuna in particolare</option>
+              <option value="compleanno" data-t="occ_compleanno">Compleanno</option>
+              <option value="anniversario" data-t="occ_anniversario">Anniversario</option>
+              <option value="romantica" data-t="occ_romantica">Cena romantica</option>
+              <option value="lavoro" data-t="occ_lavoro">Pranzo o cena di lavoro</option>
+              <option value="famiglia" data-t="occ_famiglia">In famiglia</option>
+              <option value="altro" data-t="occ_altro">Altro</option>
+            </select>
+          </label>
+          <fieldset class="largo canali">
+            <legend class="etichetta-campo" data-t="canale_domanda">Come vuoi ricevere la conferma?</legend>
+            <label class="spunta"><input type="radio" name="canale" value="email" checked> Email</label>
+            <label class="spunta"><input type="radio" name="canale" value="sms"> SMS</label>
+            <label class="spunta"><input type="radio" name="canale" value="whatsapp"> WhatsApp</label>
+          </fieldset>
+          <label class="largo"><span data-t="note">Richieste per il ristorante (facoltative)</span>
+            <textarea name="note" rows="2" maxlength="300" placeholder="Seggiolone, intolleranze, tavolo all'aperto" data-t-placeholder="note_esempio"></textarea>
+          </label>
+          <label class="spunta largo">
+            <input type="checkbox" name="privacy" required>
+            <span data-t="privacy">Accetto che i miei dati siano usati solo per gestire questa prenotazione.</span>
+          </label>
+          <label id="riga-fidelity" class="spunta largo" hidden>
+            <input type="checkbox" name="fidelity">
+            <span id="testo-fidelity"></span>
+          </label>
+          <label class="spunta largo">
+            <input type="checkbox" name="marketing">
+            <span data-t="marketing">Voglio ricevere novità e offerte dal ristorante (facoltativo).</span>
+          </label>
+          <p class="legenda largo" data-t="info_recensione">Dopo la visita potremmo mandarti un solo messaggio per chiederti un parere.</p>
           <label class="esca" aria-hidden="true">Sito
             <input name="sito" tabindex="-1" autocomplete="off">
           </label>
@@ -63,11 +106,19 @@
     </form>
 
     <section id="conferma" class="conferma" hidden tabindex="-1">
-      <h2>Richiesta inviata</h2>
+      <h2 id="titolo-conferma">Prenotazione ricevuta</h2>
       <p id="riepilogo"></p>
-      <p>La sala la vede subito nell'area riservata e può confermarla.</p>
-      <button id="nuova" class="azione" type="button">Fai un'altra prenotazione</button>
+      <p class="codice"><span data-t="codice">Codice</span> <strong id="codice"></strong></p>
+      <p id="stato-conferma"></p>
+      <p data-t="salva_link">Salva questo link: ti serve per vedere o annullare la prenotazione.</p>
+      <div class="link-gestione">
+        <a id="link-gestione" href="/prenotazione" data-t="gestisci">Gestisci la prenotazione</a>
+        <button id="copia-link" class="secondario" type="button" data-t="copia_link">Copia il link</button>
+      </div>
+      <p><a class="apri-menu torna" href="/menu" target="_blank" rel="noopener" data-t="vedi_menu">Guarda il menù</a></p>
+      <button id="nuova" class="azione" type="button" data-t="nuova">Fai un'altra prenotazione</button>
     </section>
+    <p class="firma-piattaforma"><a href="/registrati">Prenotazioni con <img src="/marchio/logo.svg" alt="tavoloqui" width="84" height="19"></a></p>
   </main>
   <script src="/prenota.js" type="module"></script>
 </body>
