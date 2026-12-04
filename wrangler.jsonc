@@ -11,7 +11,7 @@
   "observability": { "enabled": true },
   // Richieste di recensione: controllate ogni 15 minuti.
   "triggers": { "crons": ["*/15 * * * *"] },
-  "vars": { "APP_ENV": "production", "SUPERADMIN_EMAIL": "demo@setadv.com" },
+  "vars": { "APP_ENV": "production", "SUPERADMIN_EMAIL": "demo@setadv.com", "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>" },
   // Workers AI: traduzione automatica del menù nel pannello.
   "ai": { "binding": "AI" },
   "d1_databases": [
@@ -23,7 +23,8 @@
     }
   ],
   "previews": {
-    "vars": { "APP_ENV": "preview", "SUPERADMIN_EMAIL": "demo@setadv.com" },
+    // Le variabili scritte qui sostituiscono a ogni build quelle in chiaro del pannello (i secret restano).
+    "vars": { "APP_ENV": "preview", "SUPERADMIN_EMAIL": "demo@setadv.com", "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>" },
     "ai": { "binding": "AI" },
     "d1_databases": [
       {

@@ -115,8 +115,8 @@ Tutte le email partono da un solo indirizzo della piattaforma, sul sottodominio 
 2. **Cloudflare › tavoloqui.it › DNS:** crea solo i record che Resend indica per `mail.tavoloqui.it` (MX e TXT SPF su `send.mail`, TXT DKIM `resend._domainkey.mail`), tutti "Solo DNS". Poi DMARC sulla radice: `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:<casella>` (dopo qualche settimana di report puliti, `p=quarantine`).
 3. **Worker › Settings › Variables and Secrets** (Preview e Production):
    - `RESEND_API_KEY`: la chiave Resend (solo nel pannello, mai nel codice);
-   - `EMAIL_MITTENTE`: `tavoloqui <notifiche@mail.tavoloqui.it>`;
-   - `EMAIL_RISPONDI_A` (facoltativo): casella che riceve le risposte alle email della piattaforma, per esempio `info@tavoloqui.it`. Se manca si usa `SUPERADMIN_EMAIL`.
+   - `EMAIL_MITTENTE` è già in `wrangler.jsonc` (`tavoloqui <notifiche@mail.tavoloqui.it>`): non va messo nel pannello come variabile, perché a ogni build le `vars` del file sostituiscono quelle in chiaro del pannello;
+   - `EMAIL_RISPONDI_A` (facoltativo, da aggiungere alle `vars` di `wrangler.jsonc` per lo stesso motivo): casella che riceve le risposte alle email della piattaforma, per esempio `info@tavoloqui.it`. Se manca si usa `SUPERADMIN_EMAIL`.
 
 Chi le riceve e a chi risponde:
 
