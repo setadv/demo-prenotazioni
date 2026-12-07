@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tavoloqui: prenotazioni online per il tuo ristorante</title>
-  <meta name="description" content="Prenotazioni online senza commissioni, menù con QR, recensioni e WhatsApp per il tuo ristorante. Prova gratuita di 14 giorni.">
+  <meta name="description" content="Prenotazioni online senza commissioni, menù con QR, recensioni e WhatsApp per il tuo ristorante. Da 9 € al mese, prova gratuita di 30 giorni.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <style>
@@ -59,6 +59,20 @@
     .griglia li { border-top: 4px solid var(--corallo); padding-top: 1rem; }
     .griglia strong { display: block; font-size: 1.1rem; margin-bottom: .3rem; }
     .griglia span { color: var(--grigio); }
+    .prezzi { padding: 0 0 4rem; }
+    .prezzi h2 { font-size: 1.9rem; margin: 0 0 .5rem; color: var(--verde-scuro); }
+    .prezzi .intro { color: var(--grigio); margin: 0 0 2rem; }
+    .piani { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+    .piano { border: 2px solid #d5e4db; border-radius: 14px; padding: 1.5rem; display: flex; flex-direction: column; }
+    .piano.consigliato { border-color: var(--verde); box-shadow: 0 12px 30px rgba(16, 35, 28, .12); }
+    .piano h3 { margin: 0; font: 600 1.4rem Georgia, "Times New Roman", serif; color: var(--verde-scuro); }
+    .piano .etichetta { align-self: flex-start; background: var(--corallo); color: #fff; font-size: .78rem; font-weight: 700; padding: .15rem .55rem; border-radius: 99px; margin-bottom: .6rem; }
+    .piano .prezzo { font: 600 2.4rem Georgia, "Times New Roman", serif; color: var(--verde); margin: .6rem 0 0; line-height: 1; }
+    .piano .prezzo small { font: 400 1rem system-ui, sans-serif; color: var(--grigio); }
+    .piano .annuale { font-size: .92rem; color: var(--grigio); margin: .4rem 0 1rem; }
+    .piano ul { margin: 0 0 1.5rem; padding-left: 1.1rem; color: var(--grigio); flex: 1; }
+    .piano .pulsante { text-align: center; }
+    .prezzi .nota { margin-top: 1.25rem; }
     .chiusura { background: var(--verde); color: #fff; padding: 3.5rem 0; text-align: center; }
     .chiusura h2 { margin: 0 0 1.5rem; font-size: 1.8rem; }
     .chiusura .pulsante { background: #fff; color: var(--verde); border-color: #fff; }
@@ -81,10 +95,10 @@
         <h1>Il tuo ristorante, prenotabile online da oggi</h1>
         <p>Prenotazioni senza commissioni sui coperti, menù con QR, conferme automatiche e più recensioni. Tutto in un solo pannello.</p>
         <div class="azioni">
-          <a class="pulsante principale" href="https://app.tavoloqui.it/registrati">Prova gratis per 14 giorni</a>
+          <a class="pulsante principale" href="https://app.tavoloqui.it/registrati">Prova gratis per 30 giorni</a>
           <a class="pulsante secondario" href="https://app.tavoloqui.it/admin">Sei già cliente? Accedi</a>
         </div>
-        <p class="nota">Senza carta di credito. Pronto in due minuti.</p>
+        <p class="nota">Senza carta di credito. Pronto in due minuti. Poi da 9 € al mese.</p>
         </div>
         <figure>
           <img src="foto-tavoli.jpg" alt="Sala di un ristorante con i tavoli apparecchiati per la cena" width="1600" height="1067">
@@ -106,6 +120,52 @@
       </div>
     </section>
 
+    <section class="prezzi" id="prezzi">
+      <div class="contenitore">
+        <h2>Prezzi chiari, senza commissioni</h2>
+        <p class="intro">30 giorni di prova gratis con tutte le funzioni del piano scelto. Nessuna commissione sui coperti, disdici quando vuoi.</p>
+        <div class="piani">
+          <div class="piano">
+            <h3>Base</h3>
+            <p class="prezzo">9 € <small>al mese</small></p>
+            <p class="annuale">oppure 90 € all'anno: 2 mesi gratis</p>
+            <ul>
+              <li>Prenotazioni online e agenda con mappa dei tavoli</li>
+              <li>Menù online con QR e allergeni, in cinque lingue</li>
+              <li>Conferme e promemoria via email</li>
+              <li>Schede clienti e richieste di recensione</li>
+            </ul>
+            <a class="pulsante secondario" href="https://app.tavoloqui.it/registrati?piano=base">Prova Base</a>
+          </div>
+          <div class="piano consigliato">
+            <span class="etichetta">Il più scelto</span>
+            <h3>Pro</h3>
+            <p class="prezzo">14 € <small>al mese</small></p>
+            <p class="annuale">oppure 140 € all'anno: 2 mesi gratis</p>
+            <ul>
+              <li>Tutto di Base</li>
+              <li>Conferme e promemoria automatici su WhatsApp</li>
+              <li>Raccolta punti e gift card</li>
+              <li>Sondaggi dopo la visita</li>
+            </ul>
+            <a class="pulsante principale" href="https://app.tavoloqui.it/registrati?piano=pro">Prova Pro</a>
+          </div>
+          <div class="piano">
+            <h3>Completo</h3>
+            <p class="prezzo">19 € <small>al mese</small></p>
+            <p class="annuale">oppure 190 € all'anno: 2 mesi gratis</p>
+            <ul>
+              <li>Tutto di Pro</li>
+              <li>Ordini da asporto e consegna, senza commissioni</li>
+              <li>Pagamento online degli ordini sul tuo conto</li>
+            </ul>
+            <a class="pulsante secondario" href="https://app.tavoloqui.it/registrati?piano=completo">Prova Completo</a>
+          </div>
+        </div>
+        <p class="nota">Prezzi finali, senza IVA (regime forfettario).</p>
+      </div>
+    </section>
+
     <section class="chiusura">
       <div class="contenitore">
         <h2>Provalo sul tuo locale</h2>
@@ -121,6 +181,8 @@
         <a href="tel:+393939385758">+39 393 938 5758</a>
         <a href="https://wa.me/393939385758">WhatsApp</a>
         <a href="mailto:demo@setadv.com">Email</a>
+        <a href="https://app.tavoloqui.it/termini">Condizioni</a>
+        <a href="https://app.tavoloqui.it/privacy">Privacy</a>
       </span>
       <span class="credito">Foto di SARA su <a href="https://unsplash.com/photos/z-lAPXXq6Co">Unsplash</a></span>
     </div>

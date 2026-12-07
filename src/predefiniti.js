@@ -93,10 +93,14 @@ export const MODULI = {
   ordini: "Asporto e consegna",
 };
 
+/**
+ * Piani e prezzi in centesimi. Regime forfettario: prezzi finali, senza IVA.
+ * prezzo = al mese; annuale = all'anno, pari a 10 mensilità (2 mesi gratis).
+ */
 export const PIANI = {
-  base: { nome: "Base", moduli: [], prezzo: 2900 },
-  pro: { nome: "Pro", moduli: ["whatsapp", "fidelity", "gift", "sondaggi"], prezzo: 5900 },
-  completo: { nome: "Completo", moduli: ["whatsapp", "fidelity", "gift", "sondaggi", "ordini"], prezzo: 8900 },
+  base: { nome: "Base", moduli: [], prezzo: 900, annuale: 9000 },
+  pro: { nome: "Pro", moduli: ["whatsapp", "fidelity", "gift", "sondaggi"], prezzo: 1400, annuale: 14000 },
+  completo: { nome: "Completo", moduli: ["whatsapp", "fidelity", "gift", "sondaggi", "ordini"], prezzo: 1900, annuale: 19000 },
 };
 
 /** Sala e orari di partenza di un ristorante nuovo, da sistemare poi nella Mappa tavoli. */

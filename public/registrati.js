@@ -16,6 +16,11 @@ function link(href, testo) {
   return a;
 }
 
+/** Centesimi in euro: 900 → "9 €", 1450 → "14,50 €". */
+function euro(centesimi) {
+  return `${(centesimi / 100).toLocaleString("it-IT", { minimumFractionDigits: centesimi % 100 ? 2 : 0 })} €`;
+}
+
 function disegnaPiani(piani) {
   if (!piani[piano]) piano = "base";
   const box = $("piani");
@@ -26,6 +31,12 @@ function disegnaPiani(piani) {
       b.setAttribute("role", "radio");
       b.setAttribute("aria-checked", String(k === piano));
       b.append(el("span", "nome-piano", p.nome));
+      if (p.prezzo) {
+        const prezzo = el("span", "prezzo-piano");
+        prezzo.append(el("strong", null, `${euro(p.prezzo)} al mese`));
+        if (p.annuale) prezzo.append(el("span", "annuale-piano", `oppure ${euro(p.annuale)} all'anno: 2 mesi gratis`));
+        b.append(prezzo);
+      }
       const lista = el("ul", "funzioni-piano");
       for (const f of ["Prenotazioni, menù e QR, CRM, recensioni", ...p.moduli]) lista.append(el("li", null, f));
       b.append(lista);

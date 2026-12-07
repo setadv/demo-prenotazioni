@@ -78,7 +78,7 @@ Una sola app e un solo database: ogni riga porta l'id del ristorante (`ristorant
 Variabili aggiuntive (facoltative):
 
 - `ISCRIZIONI`: `chiuse` per spegnere l'iscrizione dal sito.
-- `GIORNI_PROVA`: durata della prova per chi si iscrive (di base 14).
+- `GIORNI_PROVA`: durata della prova per chi si iscrive (di base 30).
 - `LINK_TERMINI`, `LINK_PRIVACY`: indirizzi delle condizioni del servizio e dell'informativa, mostrati nella casella del consenso.
 
 - `SUPERADMIN_EMAIL`: email per il primo accesso a `/piattaforma`.

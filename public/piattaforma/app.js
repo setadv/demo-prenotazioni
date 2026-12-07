@@ -305,7 +305,7 @@ async function vistaNuovo(c) {
         { class: "campi" },
         h("label", {}, "Piano", piano),
         h("label", {}, "Prezzo mensile (€)", prezzo),
-        h("label", {}, "Giorni di prova", h("input", { name: "giorni_prova", type: "number", min: 0, max: 90, value: 14 }), h("span", { class: "aiuto" }, "0 = attivo da subito")),
+        h("label", {}, "Giorni di prova", h("input", { name: "giorni_prova", type: "number", min: 0, max: 90, value: 30 }), h("span", { class: "aiuto" }, "0 = attivo da subito")),
       ),
       moduli,
     ),

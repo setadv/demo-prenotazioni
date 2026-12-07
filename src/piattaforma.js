@@ -188,7 +188,7 @@ export async function creaRistorante(request, env, superadmin) {
   const piano = PIANI[corpo.piano] ? corpo.piano : "base";
   const moduli = Array.isArray(corpo.moduli) ? moduliValidi(corpo.moduli) : PIANI[piano].moduli.join(",");
   const prezzo = centesimi(corpo.prezzo_mensile, "Prezzo") ?? PIANI[piano].prezzo;
-  const giorniProva = Number(corpo.giorni_prova ?? 14);
+  const giorniProva = Number(corpo.giorni_prova ?? 30);
   if (!Number.isInteger(giorniProva) || giorniProva < 0 || giorniProva > 90) throw new ErroreRichiesta("Giorni di prova: da 0 a 90.");
   const email = String(corpo.email_titolare ?? "").trim().toLowerCase();
   if (email && !emailValida(email)) throw new ErroreRichiesta("Scrivi un'email valida per il titolare.");
