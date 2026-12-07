@@ -40,14 +40,58 @@ function bloccoPaginaPubblica() {
 const LINGUE = { en: "Inglese", de: "Tedesco", fr: "Francese", es: "Spagnolo" };
 
 /** Campi tradotti di un testo (descrizione, messaggi), raccolti in un riquadro che si apre. */
-function traduzioni(titolo, chiave, valori, { max = 600, righe = 3, aiuto } = {}) {
-  return h(
+function traduzioni(titolo, chiave, valori, { max = 600, righe = 3, aiuto, automatica = false } = {}) {
+  const dettagli = h(
     "details",
     { class: "traduzioni" },
     h("summary", {}, titolo),
     aiuto ? h("p", { class: "aiuto" }, aiuto) : null,
     Object.entries(LINGUE).map(([l, nome]) => h("label", {}, nome, h("textarea", { name: `${chiave}_${l}`, rows: righe, maxlength: max, value: valori[`${chiave}_${l}`] ?? "" }))),
   );
+  if (!automatica) return dettagli;
+
+  // Come nel menù: riempie solo le lingue vuote partendo dal testo italiano, poi il gestore rilegge e salva.
+  const stato = h("span", { class: "aiuto", role: "status" });
+  const pulsante = h(
+    "button",
+    {
+      type: "button",
+      class: "secondario compatta",
+      onclick: async () => {
+        const modulo = pulsante.closest("form");
+        const italiano = modulo.elements[chiave]?.value.trim() ?? "";
+        if (!italiano) {
+          stato.textContent = "Scrivi prima il testo in italiano.";
+          return;
+        }
+        pulsante.disabled = true;
+        stato.textContent = "Traduzione in corso…";
+        try {
+          const { traduzioni: tradotte } = await api("/api/admin/menu/traduci", { metodo: "POST", corpo: { testi: { testo: italiano } } });
+          let riempiti = 0;
+          for (const l of Object.keys(LINGUE)) {
+            const campo = modulo.elements[`${chiave}_${l}`];
+            const valore = tradotte[l]?.testo;
+            if (campo && valore && !campo.value.trim()) {
+              campo.value = valore.slice(0, max);
+              riempiti += 1;
+            }
+          }
+          if (riempiti) modulo.dispatchEvent(new Event("input", { bubbles: true }));
+          dettagli.open = true;
+          stato.textContent = riempiti
+            ? "Fatto. Rileggi le traduzioni, correggi se serve e salva."
+            : "Le traduzioni erano già scritte. Per rifarne una, svuota il campo e premi di nuovo.";
+        } catch (e) {
+          stato.textContent = e.message;
+        } finally {
+          pulsante.disabled = false;
+        }
+      },
+    },
+    "Traduci in automatico",
+  );
+  return h("div", { class: "blocco-traduzioni" }, h("div", { class: "riga-traduci" }, pulsante, stato), dettagli);
 }
 
 const NOMI_MODELLI = {
@@ -163,9 +207,10 @@ export async function vistaImpostazioni(contenitore) {
           campo("Descrizione", "descrizione", i.descrizione, { maxlength: 500, multiriga: true, largo: true }),
           campo("Prezzo medio a persona (€)", "prezzo_medio", i.prezzo_medio, { type: "number", min: 0, max: 500 }),
         ),
-        traduzioni("Descrizione nelle altre lingue", "descrizione", i, {
+        traduzioni("Descrizione per i clienti stranieri", "descrizione", i, {
           max: 500,
-          aiuto: "La pagina di prenotazione e il menù sono in italiano, inglese, tedesco, francese e spagnolo. Se lasci vuoto, il cliente vede il testo italiano.",
+          automatica: true,
+          aiuto: "Pulsanti, date e messaggi del sito si traducono da soli nella lingua del cliente (inglese, tedesco, francese, spagnolo). La descrizione invece la scrivi tu: traducila qui o con «Traduci in automatico». Se lasci vuota una lingua, quel cliente legge la descrizione in italiano.",
         }),
       ),
       h(
@@ -307,8 +352,8 @@ export async function vistaImpostazioni(contenitore) {
         h("textarea", { name: "messaggio_conferma", rows: 4, maxlength: 600, value: conf.impostazioni.messaggio_conferma ?? "" }),
         h("span", { class: "aiuto" }, "Puoi usare: {nome}, {ristorante}, {persone}, {data}, {ora}, {codice}, {link}, {telefono}, {indirizzo}. Lascia {link}: serve al cliente per vedere o annullare."),
       ),
-      traduzioni("Messaggio nelle altre lingue", "messaggio_conferma", conf.impostazioni, {
-        aiuto: "Il cliente riceve il messaggio nella lingua in cui ha prenotato. Data e numero di persone vengono scritti nella sua lingua.",
+      traduzioni("Messaggio per i clienti stranieri", "messaggio_conferma", conf.impostazioni, {
+        aiuto: "Il cliente riceve il messaggio nella lingua in cui ha prenotato, con data e numero di persone scritti nella sua lingua. Il testo qui sotto è già tradotto: se cambi quello italiano, aggiorna anche questi. Lascia i segnaposto tra graffe come sono, per esempio {nome} e {link}.",
       }),
     );
   }
@@ -345,7 +390,9 @@ export async function vistaImpostazioni(contenitore) {
           h("span", { class: "aiuto" }, "Puoi usare: {nome}, {ristorante}, {data}, {recensione}. {recensione} è il link e deve restare nel testo. Lo stesso link va a tutti i clienti: Google non permette di invitare solo quelli soddisfatti."),
         ),
       ),
-      traduzioni("Messaggio nelle altre lingue", "messaggio_recensione", i),
+      traduzioni("Messaggio per i clienti stranieri", "messaggio_recensione", i, {
+        aiuto: "Il cliente riceve il messaggio nella lingua in cui ha prenotato. Il testo qui sotto è già tradotto: se cambi quello italiano, aggiorna anche questi. Lascia i segnaposto tra graffe come sono, per esempio {nome} e {recensione}.",
+      }),
     );
   }
 

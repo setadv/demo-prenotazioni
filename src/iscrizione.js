@@ -107,5 +107,5 @@ async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, i
     );
   }
   const esiti = await Promise.allSettled(invii);
-  for (const e of esiti) if (e.status === "rejected") console.error("Email di iscrizione non inviata", e.reason);
+  for (const e of esiti) if (e.status === "rejected") console.error(`Email di iscrizione non inviata: ${e.reason?.message ?? e.reason}`);
 }
