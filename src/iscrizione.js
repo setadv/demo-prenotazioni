@@ -17,8 +17,10 @@ export function infoIscrizione(env) {
     aperte: aperte(env),
     giorni_prova: giorniProva(env),
     piani: Object.fromEntries(Object.entries(PIANI).map(([k, p]) => [k, { nome: p.nome, moduli: p.moduli.map((m) => MODULI[m]) }])),
-    termini: env.LINK_TERMINI || null,
-    privacy: env.LINK_PRIVACY || null,
+    // Di base le pagine legali della piattaforma (public/termini.html, privacy.html); un link esterno le sostituisce.
+    termini: env.LINK_TERMINI || "/termini",
+    privacy: env.LINK_PRIVACY || "/privacy",
+    accordo: env.LINK_TERMINI ? null : "/accordo-trattamento",
   });
 }
 

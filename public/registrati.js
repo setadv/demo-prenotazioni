@@ -49,10 +49,10 @@ async function avvia() {
   disegnaPiani(info.piani);
   if (info.termini || info.privacy) {
     const t = $("testo-consenso");
-    t.replaceChildren("Accetto ");
+    t.replaceChildren(info.termini ? "Accetto " : "");
     if (info.termini) t.append(link(info.termini, "le condizioni del servizio"));
-    if (info.termini && info.privacy) t.append(" e ");
-    if (info.privacy) t.append(link(info.privacy, "l'informativa privacy"));
+    if (info.termini && info.accordo) t.append(", compreso ", link(info.accordo, "l'accordo sul trattamento dei dati dei miei clienti"));
+    if (info.privacy) t.append(info.termini ? `${info.accordo ? "," : ""} e dichiaro di aver letto ` : "Dichiaro di aver letto ", link(info.privacy, "l'informativa privacy"));
     t.append(".");
   }
 }

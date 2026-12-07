@@ -1,0 +1,21 @@
+/* Pagine legali della piattaforma: testo lungo da leggere, una colonna stretta. */
+.legale { max-width: 46rem; margin: 0 auto; padding: 2rem max(16px, 5vw) 4rem; color: var(--bottiglia); line-height: 1.6; }
+.legale .marchio { margin-bottom: 1.5rem; }
+.legale h1 { margin: 0 0 .4rem; font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.15; color: var(--melograno); }
+.legale h2 { margin: 2rem 0 .5rem; font-size: 1.3rem; color: var(--melograno); }
+.legale p, .legale li { max-width: 68ch; }
+.legale ul, .legale ol { padding-left: 1.3rem; }
+.legale li + li { margin-top: .3rem; }
+.legale .aggiornato { color: var(--grigio); font-size: .92rem; margin: 0 0 1.5rem; }
+.legale .indice { display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .8rem 1rem; background: var(--celadon); border-radius: 6px; font-size: .95rem; }
+.legale .indice a { color: var(--melograno); }
+.legale table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.legale th, .legale td { padding: .5rem .4rem; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
+.legale .da-completare { padding: 0 .3rem; background: var(--ocra-chiaro); border: 1px dashed var(--seme); border-radius: 3px; font-weight: 600; }
+.legale footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--linea); font-size: .9rem; color: var(--grigio); }
+@media (max-width: 600px) {
+  .legale table, .legale tbody, .legale tr, .legale td { display: block; }
+  .legale thead { display: none; }
+  .legale tr { padding: .5rem 0; border-bottom: 1px solid var(--linea); }
+  .legale td { border: 0; padding: .1rem 0; }
+}
