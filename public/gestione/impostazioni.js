@@ -533,7 +533,7 @@ export async function vistaImpostazioni(contenitore) {
                 h("summary", {}, `Ultimi ${w.inviati.length} messaggi inviati in automatico`),
                 h("ul", { class: "messaggi-wa" }, w.inviati.map((m) => h("li", {}, h("strong", {}, m.cliente || m.numero), h("span", { class: "legenda" }, ` ${ora(m.creato_il)}, stato: ${m.stato}`)))),
               )
-            : null,
+            : "", // non null: replaceChildren lo scriverebbe come testo "null"
         );
       })
       .catch((e) => box.replaceChildren(h("p", { class: "messaggio" }, e.message)));
@@ -545,6 +545,12 @@ export async function vistaImpostazioni(contenitore) {
         "p",
         { class: "legenda" },
         "Senza configurazione i messaggi WhatsApp partono dall'agenda con un clic, dal telefono del ristorante. Con l'API Cloud di Meta conferme e richieste di recensione partono da sole e le risposte dei clienti compaiono qui.",
+      ),
+      h(
+        "p",
+        { class: "guida-link" },
+        h("a", { class: "azione compatta pulsante-link", href: "/guida-whatsapp", target: "_blank", rel: "noopener" }, "Guida passo passo per collegare WhatsApp"),
+        h("span", { class: "aiuto" }, "Circa un'ora: account Meta, numero, token e modelli. Le chiavi le inserisce poi l'assistenza di tavoloqui."),
       ),
       box,
     );

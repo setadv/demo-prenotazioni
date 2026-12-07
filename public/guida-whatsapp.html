@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="it" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guida: collegare WhatsApp · tavoloqui</title>
+  <link rel="stylesheet" href="/stile.css">
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/tavoloqui.css">
+  <link rel="stylesheet" href="/legale.css">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml">
+</head>
+<body class="gestore">
+<main class="legale">
+  <a href="/"><img class="marchio" src="/marchio/logo.svg" alt="tavoloqui" width="170" height="38"></a>
+  <h1>Collegare WhatsApp: guida passo passo</h1>
+  <p class="aggiornato">Tempo necessario: circa un'ora, più l'attesa per l'approvazione dei modelli da parte di Meta (di solito da pochi minuti a un giorno).</p>
+
+  <p><strong>Ti serve davvero?</strong> No, per cominciare. Senza configurazione i messaggi WhatsApp partono già dall'agenda con un clic, dal telefono del ristorante. Collegando l'API di WhatsApp di Meta, conferme, richieste di recensione e gli altri messaggi partono <em>da soli</em>, e le risposte dei clienti compaiono nel pannello.</p>
+
+  <nav class="indice" aria-label="Passaggi">
+    <a href="#prima">Prima di iniziare</a>
+    <a href="#passo1">1. Account Meta Business</a>
+    <a href="#passo2">2. App per sviluppatori</a>
+    <a href="#passo3">3. Numero di telefono</a>
+    <a href="#passo4">4. Token permanente</a>
+    <a href="#passo5">5. Modelli di messaggio</a>
+    <a href="#passo6">6. Dati da inviarci</a>
+    <a href="#passo7">7. Webhook</a>
+    <a href="#passo8">8. Prova finale</a>
+  </nav>
+
+  <h2 id="prima">Prima di iniziare</h2>
+  <ul>
+    <li><strong>Un numero di telefono dedicato.</strong> Il numero collegato all'API non può essere usato contemporaneamente nell'app WhatsApp o WhatsApp Business sul telefono. Puoi usare un numero nuovo (anche un fisso che riceve SMS o chiamate) oppure spostare quello attuale: in quel caso va prima eliminato l'account WhatsApp da quel numero.</li>
+    <li><strong>Un account Facebook personale</strong> con cui entrare negli strumenti di Meta: serve solo per amministrare, non compare ai clienti.</li>
+    <li><strong>Un metodo di pagamento</strong> da aggiungere in Meta: i messaggi automatici (modelli) sono a pagamento secondo le tariffe di Meta, in genere pochi centesimi l'uno. Le risposte entro 24 ore a un messaggio del cliente sono gratuite.</li>
+    <li>Il pannello di tavoloqui aperto in <strong>Impostazioni › WhatsApp</strong>: da lì copierai l'indirizzo del webhook e i testi dei modelli.</li>
+  </ul>
+  <p>I nomi dei menu di Meta cambiano spesso: se una voce ha un nome un po' diverso da quello scritto qui, cerca quella con lo stesso significato.</p>
+
+  <h2 id="passo1">1. Crea o verifica l'account Meta Business</h2>
+  <ol>
+    <li>Vai su <a href="https://business.facebook.com" target="_blank" rel="noopener">business.facebook.com</a> ed entra con il tuo account Facebook.</li>
+    <li>Se non hai ancora un portfolio aziendale, crealo con il nome del ristorante, il tuo nome e l'email del locale.</li>
+    <li>Consigliato: in <em>Impostazioni › Centro sicurezza</em> avvia la <strong>verifica dell'azienda</strong> (visura o documento con ragione sociale e indirizzo). Senza verifica Meta limita il numero di messaggi al giorno.</li>
+  </ol>
+
+  <h2 id="passo2">2. Crea l'app per sviluppatori</h2>
+  <ol>
+    <li>Vai su <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> e premi <strong>Crea app</strong>.</li>
+    <li>Come caso d'uso scegli <strong>Connettiti con i clienti tramite WhatsApp</strong> (o tipo di app <em>Business</em>).</li>
+    <li>Dai un nome all'app (per esempio “Prenotazioni Nome Ristorante”) e collegala al portfolio aziendale del passo 1.</li>
+    <li>Nel menu dell'app apri <strong>WhatsApp › Configurazione dell'API</strong> (API Setup).</li>
+  </ol>
+
+  <h2 id="passo3">3. Aggiungi il numero di telefono</h2>
+  <ol>
+    <li>Nella pagina <em>Configurazione dell'API</em> premi <strong>Aggiungi numero di telefono</strong>.</li>
+    <li>Inserisci il nome visualizzato (il nome del ristorante, come lo vedranno i clienti) e la categoria <em>Ristorante</em>.</li>
+    <li>Inserisci il numero e confermalo con il codice ricevuto via SMS o chiamata.</li>
+    <li>Sotto il numero compare l'<strong>ID del numero di telefono</strong> (Phone number ID), una lunga serie di cifre. <strong>Annotalo</strong>: è il dato <code>WHATSAPP_PHONE_ID</code>.</li>
+    <li>In <em>WhatsApp Manager › Panoramica</em> aggiungi il <strong>metodo di pagamento</strong>.</li>
+  </ol>
+
+  <h2 id="passo4">4. Crea un token permanente</h2>
+  <p>Il token mostrato nella pagina dell'API scade dopo 24 ore: serve uno che non scade.</p>
+  <ol>
+    <li>Vai su <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener">Impostazioni dell'azienda › Utenti di sistema</a> e premi <strong>Aggiungi</strong>. Nome: “tavoloqui”, ruolo: <em>Amministratore</em>.</li>
+    <li>Seleziona l'utente creato e premi <strong>Assegna risorse</strong>: assegna l'<strong>app</strong> del passo 2 e l'<strong>account WhatsApp</strong>, entrambi con <em>controllo completo</em>.</li>
+    <li>Premi <strong>Genera token</strong>, scegli l'app, scadenza <strong>Mai</strong>, e spunta i permessi <code>whatsapp_business_messaging</code> e <code>whatsapp_business_management</code>.</li>
+    <li>Copia il token e conservalo con cura: Meta lo mostra una volta sola. È il dato <code>WHATSAPP_TOKEN</code>. Chi lo possiede può scrivere ai tuoi clienti a nome del ristorante: non pubblicarlo e non mandarlo in chat di gruppo.</li>
+  </ol>
+
+  <h2 id="passo5">5. Crea i modelli di messaggio</h2>
+  <p>WhatsApp permette di scrivere per primi a un cliente solo con testi approvati da Meta, i “modelli”.</p>
+  <ol>
+    <li>In tavoloqui apri <strong>Impostazioni › WhatsApp › Testi dei modelli da far approvare a Meta</strong>: trovi un testo per ogni messaggio (conferma, recensione, sondaggio, premio, ordine, gift card), già preso dai tuoi messaggi.</li>
+    <li>In <a href="https://business.facebook.com/wa/manage/message-templates/" target="_blank" rel="noopener">WhatsApp Manager › Modelli di messaggio</a> premi <strong>Crea modello</strong>.</li>
+    <li>Categoria: <strong>Utilità</strong>. Lingua: <strong>Italiano</strong>. Nome: in minuscolo e senza spazi, per esempio <code>conferma_prenotazione</code>.</li>
+    <li>Nel corpo incolla il testo copiato da tavoloqui. I numeri tra doppie graffe, come <code>{{1}}</code>, sono i dati che tavoloqui inserisce (nome, data, ora…): lasciali com'è e nello stesso ordine. Meta chiede un esempio per ciascuno: scrivine uno qualsiasi, per esempio “Marco”.</li>
+    <li>Invia per l'approvazione e ripeti per ogni messaggio che vuoi mandare in automatico. Non serve farli tutti: si può partire dalla sola conferma.</li>
+    <li>Annota il <strong>nome</strong> di ogni modello approvato e a quale messaggio corrisponde.</li>
+  </ol>
+  <p>Per i clienti stranieri puoi aggiungere allo stesso modello le versioni in inglese, tedesco, francese e spagnolo; senza, ricevono il modello italiano.</p>
+
+  <h2 id="passo6">6. Mandaci i dati</h2>
+  <p>Per sicurezza le chiavi di WhatsApp le inserisce l'assistenza di tavoloqui, cifrate, nella scheda del tuo ristorante. Scrivi a <span data-dato="email"></span> dall'email del ristorante con:</p>
+  <ul>
+    <li>l'<strong>ID del numero di telefono</strong> (passo 3);</li>
+    <li>il <strong>token permanente</strong> (passo 4);</li>
+    <li>i <strong>nomi dei modelli approvati</strong>, indicando a quale messaggio corrisponde ciascuno (passo 5);</li>
+    <li>la <strong>chiave segreta dell'app</strong>: nell'app del passo 2 apri <em>Impostazioni dell'app › Di base</em>, premi <em>Mostra</em> accanto a <em>Chiave segreta</em> e copiala;</li>
+    <li>un <strong>token di verifica</strong> a tua scelta: una parola lunga inventata, per esempio <code>melograno-2027-webhook</code>. Ti servirà anche al passo 7.</li>
+  </ul>
+  <p>Se preferisci non mandare il token per email, chiedici una telefonata e lo inseriamo insieme. Ti rispondiamo quando è tutto inserito.</p>
+
+  <h2 id="passo7">7. Collega il webhook</h2>
+  <p>Fallo <strong>dopo</strong> che ti abbiamo confermato l'inserimento dei dati: Meta controlla subito l'indirizzo e la verifica riesce solo se tavoloqui conosce già il tuo token di verifica.</p>
+  <ol>
+    <li>In tavoloqui, <strong>Impostazioni › WhatsApp</strong>, premi <strong>Copia</strong> accanto a “URL del webhook”.</li>
+    <li>Nell'app Meta apri <strong>WhatsApp › Configurazione</strong>, sezione <em>Webhook</em>, e premi <strong>Modifica</strong>.</li>
+    <li>Incolla l'URL in <em>URL di callback</em>, scrivi il token di verifica del passo 6 e premi <strong>Verifica e salva</strong>.</li>
+    <li>Sotto, nei <em>campi del webhook</em>, attiva <strong>messages</strong>.</li>
+    <li>In alto nell'app porta la modalità da <em>Sviluppo</em> a <strong>Live</strong> (pubblicata). Meta chiede l'indirizzo dell'informativa privacy: puoi usare <code>https://app.tavoloqui.it/privacy-clienti</code> oppure quella del tuo sito.</li>
+  </ol>
+
+  <h2 id="passo8">8. Prova finale</h2>
+  <ol>
+    <li>In <strong>Impostazioni › WhatsApp</strong> le voci configurate devono avere il segno ✓.</li>
+    <li>Fai una prenotazione di prova dalla tua pagina, scegliendo WhatsApp come canale e il tuo numero personale.</li>
+    <li>Quando la conferma arriva, rispondi al messaggio: la risposta deve comparire in “Ultimi messaggi ricevuti”.</li>
+  </ol>
+
+  <h2>Problemi frequenti</h2>
+  <ul>
+    <li><strong>Il messaggio non arriva e in agenda risulta un errore:</strong> spesso il modello non è ancora approvato, oppure il testo del modello non ha lo stesso numero di <code>{{…}}</code> del testo di tavoloqui.</li>
+    <li><strong>“Verifica e salva” dà errore:</strong> il token di verifica scritto in Meta non è identico a quello che ci hai mandato, oppure non l'abbiamo ancora inserito.</li>
+    <li><strong>Dopo un giorno smette di funzionare:</strong> è stato usato il token temporaneo invece di quello permanente del passo 4.</li>
+    <li><strong>Hai cambiato un messaggio in tavoloqui:</strong> aggiorna anche il modello in Meta, che va di nuovo approvato.</li>
+  </ul>
+  <p>Per qualsiasi dubbio scrivi a <span data-dato="email"></span>.</p>
+
+  <footer>
+    Torna al <a href="/admin#impostazioni">pannello del ristorante</a>
+  </footer>
+</main>
+<script src="/legale.js" type="module"></script>
+</body>
+</html>

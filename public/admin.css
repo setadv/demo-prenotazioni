@@ -343,6 +343,8 @@ label.piccola, legend.piccola { font-size: .85rem; color: var(--grigio); font-we
 .compilazione-rapida h3 { flex-basis: 100%; margin: 0; font-size: 1.05rem; }
 .compilazione-rapida .spunta { align-items: center; }
 .compilazione-rapida .scelta-servizi select, .compilazione-rapida input[type="time"] { padding: .45rem .55rem; }
+.guida-link { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin: .8rem 0 1rem; }
+.guida-link .aiuto { margin: 0; }
 .fascia-rapida { display: flex; align-items: flex-end; gap: .6rem; }
 .fascia-rapida[hidden] { display: none; }
 .fascia-rapida strong { padding-bottom: .5rem; }
