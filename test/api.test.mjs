@@ -22,12 +22,52 @@ const PORTA_POSTA = 8798;
 const VERIFICA_WA = "verifica-webhook-di-test";
 const SEGRETO_WA = "segreto-app-meta-di-test";
 const SEGRETO_STRIPE = "whsec_segreto_di_test";
+const SEGRETO_PIATTAFORMA = "whsec_piattaforma_di_test";
+/**
+ * Stato del finto Stripe: pagamenti dell'account collegato (i test lo cambiano per simulare la verifica),
+ * prezzi, configurazioni del portale e abbonamento restituito a chi lo rilegge (Stripe Billing).
+ */
+const stripeFinto = { pagamenti: "restricted", prezzi: [], portali: [], abbonamento: null };
 
-/** Evento Stripe firmato come lo manda Stripe (header Stripe-Signature). */
-function eventoStripe(tipo, oggetto) {
-  const corpo = JSON.stringify({ id: `evt_${Date.now()}`, type: tipo, data: { object: oggetto } });
+/** Stripe Billing finto: prezzi, prodotti, clienti, abbonamenti e portale. Restituisce false per le altre richieste. */
+function billingFinto(req, voce, res) {
+  const rispondi = (dati, stato = 200) => {
+    res.writeHead(stato, { "content-type": "application/json" });
+    res.end(JSON.stringify(dati));
+    return true;
+  };
+  const [percorso, query = ""] = req.url.split("?");
+  if (percorso === "/stripe/v1/prices" && req.method === "GET") {
+    const chiavi = new URLSearchParams(query).getAll("lookup_keys[]");
+    return rispondi({ data: stripeFinto.prezzi.filter((p) => chiavi.includes(p.lookup_key)) });
+  }
+  if (percorso === "/stripe/v1/prices") {
+    const prezzo = { id: `price_${voce.form.lookup_key}_${voce.form.unit_amount}`, lookup_key: voce.form.lookup_key, unit_amount: Number(voce.form.unit_amount) };
+    stripeFinto.prezzi = [...stripeFinto.prezzi.filter((p) => p.lookup_key !== prezzo.lookup_key), prezzo];
+    return rispondi(prezzo);
+  }
+  if (percorso === "/stripe/v1/products") {
+    const gia = inviati.filter((v) => v.percorso === "/stripe/v1/products" && v.form.id === voce.form.id).length > 1;
+    return gia ? rispondi({ error: { code: "resource_already_exists" } }, 400) : rispondi({ id: voce.form.id });
+  }
+  if (percorso === "/stripe/v1/customers") return rispondi({ id: "cus_test_due" });
+  if (percorso.startsWith("/stripe/v1/subscriptions/")) return rispondi(stripeFinto.abbonamento);
+  if (percorso === "/stripe/v1/billing_portal/configurations" && req.method === "GET") return rispondi({ data: stripeFinto.portali });
+  if (percorso.startsWith("/stripe/v1/billing_portal/configurations")) {
+    const id = percorso.split("/")[5] ?? `bpc_${stripeFinto.portali.length + 1}`;
+    const metadata = { tavoloqui: voce.form["metadata[tavoloqui]"], prezzi: voce.form["metadata[prezzi]"] };
+    stripeFinto.portali = [...stripeFinto.portali.filter((c) => c.id !== id), { id, metadata }];
+    return rispondi({ id });
+  }
+  if (percorso === "/stripe/v1/billing_portal/sessions") return rispondi({ url: "https://billing.stripe.com/p/session/test_due" });
+  return false;
+}
+
+/** Evento Stripe firmato come lo manda Stripe (header Stripe-Signature); con `account` arriva dal webhook della piattaforma. */
+function eventoStripe(tipo, oggetto, { account, segreto = account ? SEGRETO_PIATTAFORMA : SEGRETO_STRIPE } = {}) {
+  const corpo = JSON.stringify({ id: `evt_${Date.now()}`, type: tipo, ...(account ? { account } : {}), data: { object: oggetto } });
   const t = Math.floor(Date.now() / 1000);
-  const firma = createHmac("sha256", SEGRETO_STRIPE).update(`${t}.${corpo}`).digest("hex");
+  const firma = createHmac("sha256", segreto).update(`${t}.${corpo}`).digest("hex");
   return fetch(`${BASE}/api/stripe/webhook`, { method: "POST", headers: { "content-type": "application/json", "stripe-signature": `t=${t},v1=${firma}` }, body: corpo });
 }
 
@@ -37,10 +77,24 @@ function avviaPosta() {
     let corpo = "";
     req.on("data", (c) => (corpo += c));
     req.on("end", () => {
-      const voce = { percorso: req.url, auth: req.headers.authorization, corpo };
+      const voce = { percorso: req.url, metodo: req.method, auth: req.headers.authorization, headers: req.headers, corpo };
+      if (req.url.startsWith("/stripe/v2/")) {
+        // Stripe Connect (Accounts v2): account collegato, link alla procedura e stato dei pagamenti.
+        voce.json = corpo ? JSON.parse(corpo) : null;
+        inviati.push(voce);
+        res.writeHead(200, { "content-type": "application/json" });
+        if (req.url === "/stripe/v2/core/accounts") return res.end(JSON.stringify({ id: "acct_test_due", object: "v2.core.account" }));
+        if (req.url === "/stripe/v2/core/account_links") return res.end(JSON.stringify({ url: `https://connect.stripe.com/setup/e/acct_test_due/${voce.json.use_case.type}` }));
+        return res.end(JSON.stringify({
+          id: "acct_test_due",
+          configuration: { merchant: { capabilities: { card_payments: { status: stripeFinto.pagamenti }, stripe_balance: { payouts: { status: stripeFinto.pagamenti } } } } },
+          requirements: { entries: stripeFinto.pagamenti === "active" ? [] : [{ awaiting_action_from: "user", description: "external_account" }] },
+        }));
+      }
       if (req.url.startsWith("/email") || req.url.startsWith("/wa") || req.url.startsWith("/traduci")) voce.json = JSON.parse(corpo);
       else voce.form = Object.fromEntries(new URLSearchParams(corpo));
       inviati.push(voce);
+      if (req.url.startsWith("/stripe/v1/") && billingFinto(req, voce, res)) return;
       const errore = voce.json?.to?.[0] === "errore@esempio.it" || voce.json?.text === "guasto";
       res.writeHead(errore ? 500 : 200, { "content-type": "application/json" });
       if (req.url.startsWith("/traduci")) {
@@ -120,6 +174,7 @@ before(async () => {
       "--var", `WHATSAPP_VERIFY_TOKEN:${VERIFICA_WA}`, "--var", `WHATSAPP_APP_SECRET:${SEGRETO_WA}`,
       "--var", "STRIPE_SECRET_KEY:sk_test_finta", "--var", `STRIPE_WEBHOOK_SECRET:${SEGRETO_STRIPE}`,
       "--var", `STRIPE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/stripe`,
+      "--var", "STRIPE_PIATTAFORMA_KEY:sk_test_piattaforma", "--var", `STRIPE_PIATTAFORMA_WEBHOOK_SECRET:${SEGRETO_PIATTAFORMA}`,
       "--var", "SUPERADMIN_EMAIL:super@esempio.it",
       "--var", `TRADUZIONE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/traduci`,
     ],
@@ -189,6 +244,7 @@ test("le pagine si aprono con gli header di sicurezza", async () => {
 test("la scheda del ristorante espone orari e regole", async () => {
   const info = await (await chiama("/api/ristorante")).json();
   assert.equal(info.nome, "Osteria del Melograno");
+  assert.equal(info.demo, true, "solo la demo avvisa che i dati sono inventati");
   assert.equal(info.max_persone_online, 8);
   assert.ok(info.orari.some((o) => o.giorno === 2));
   assert.ok(!info.orari.some((o) => o.giorno === 1));
@@ -885,18 +941,24 @@ test("le gift card si emettono al banco o si comprano online e si spendono a sca
   assert.equal(sessione.form["line_items[0][price_data][unit_amount]"], "2500");
   assert.equal(sessione.form["metadata[tipo]"], "gift");
   assert.equal(sessione.form.locale, "en");
+  assert.equal(sessione.headers["stripe-version"], "2026-11-18.endive");
+  assert.equal(sessione.headers["idempotency-key"], `checkout-gift-${acquisto.id}`);
+  assert.equal(sessione.headers["stripe-account"], undefined, "con le chiavi proprie non è un addebito Connect");
   let elenco = await (await admin("/api/admin/gift")).json();
   assert.equal(elenco.gift_card.some((g) => g.id === acquisto.id), false, "non pagata, non compare");
 
   const falso = await fetch(`${BASE}/api/stripe/webhook`, { method: "POST", headers: { "stripe-signature": "t=1,v1=00" }, body: "{}" });
   assert.equal(falso.status, 400);
-  assert.equal((await eventoStripe("checkout.session.completed", { id: "cs_x", payment_status: "paid", metadata: { tipo: "gift", id: acquisto.id } })).status, 200);
+  // Un importo diverso da quello della gift card non la attiva.
+  const sbagliato = await (await eventoStripe("checkout.session.completed", { id: "cs_x", payment_status: "paid", amount_total: 100, currency: "eur", metadata: { tipo: "gift", id: acquisto.id } })).json();
+  assert.equal(sbagliato.ignorato, "importo");
+  assert.equal((await eventoStripe("checkout.session.completed", { id: "cs_x", payment_status: "paid", amount_total: 2500, currency: "eur", metadata: { tipo: "gift", id: acquisto.id } })).status, 200);
   const regalo = await attendiInvio((v) => v.json?.to?.[0] === "pia@esempio.it");
   assert.ok(regalo, "dopo il pagamento la gift card arriva a chi la riceve");
   assert.match(regalo.json.text, /^Hi Pia, Mario Bianchi has given you a €25\.00 gift card/);
   elenco = await (await admin("/api/admin/gift")).json();
   assert.equal(elenco.gift_card.find((g) => g.id === acquisto.id).stato, "attiva");
-  await eventoStripe("checkout.session.completed", { id: "cs_x", payment_status: "paid", metadata: { tipo: "gift", id: acquisto.id } });
+  await eventoStripe("checkout.session.completed", { id: "cs_x", payment_status: "paid", amount_total: 2500, currency: "eur", metadata: { tipo: "gift", id: acquisto.id } });
   await new Promise((f) => setTimeout(f, 300));
   assert.equal(inviati.filter((v) => v.json?.to?.[0] === "pia@esempio.it").length, 1, "un evento ripetuto non attiva due volte");
 });
@@ -999,8 +1061,10 @@ test("asporto e consegna: carrello, fasce, minimo, zone, stati e pagamento onlin
   await new Promise((f) => setTimeout(f, 300));
   const avvisiOnline = () => inviati.filter((v) => v.json?.to?.[0] === "info@melograno.it" && v.json.text.includes(`Codice: ${online.codice}`));
   assert.equal(avvisiOnline().length, 0, "un ordine non ancora pagato non si avvisa");
-  await eventoStripe("checkout.session.completed", { id: "cs_o", payment_status: "paid", metadata: { tipo: "ordine", id: online.id } });
-  await eventoStripe("checkout.session.completed", { id: "cs_o", payment_status: "paid", metadata: { tipo: "ordine", id: online.id } });
+  const totaleOnline = Number(inviati.findLast((v) => v.percorso === "/stripe/v1/checkout/sessions").form["line_items[0][price_data][unit_amount]"]);
+  const pagamentoOrdine = { id: "cs_o", payment_status: "paid", amount_total: totaleOnline, currency: "eur", metadata: { tipo: "ordine", id: online.id } };
+  await eventoStripe("checkout.session.completed", pagamentoOrdine);
+  await eventoStripe("checkout.session.completed", pagamentoOrdine);
   assert.equal(avvisiOnline().length, 1, "avviso una sola volta, al pagamento, anche se Stripe ripete l'evento");
   assert.match(avvisiOnline()[0].json.text, /Pagamento: pagato online/);
   elenco = await (await admin(`/api/admin/ordini?data=${data}`)).json();
@@ -1089,6 +1153,7 @@ test("i dati dei ristoranti sono separati", async () => {
   // Prenotazione pubblica sul secondo ristorante, con lo stesso telefono di un cliente della demo.
   const info = await (await chiama("/api/ristorante?r=trattoria-due")).json();
   assert.equal(info.nome, "Trattoria Due");
+  assert.equal(info.demo, false, "un ristorante vero non mostra l'avviso della demo");
   assert.equal(info.moduli.gift, false);
   const r = await chiama("/api/prenotazioni?r=trattoria-due", {
     method: "POST",
@@ -1142,6 +1207,150 @@ test("le funzioni seguono il piano del ristorante", async () => {
   assert.deepEqual(sessione.ristorante.moduli.sort(), ["fidelity", "gift"]);
 });
 
+test("Stripe Connect: il titolare collega l'account e i clienti pagano direttamente il ristorante", async () => {
+  let st = await (await titolare2("/api/admin/stripe")).json();
+  assert.deepEqual(st, { disponibile: true, collegato: false });
+
+  const collega = await (await titolare2("/api/admin/stripe/collega", { method: "POST" })).json();
+  assert.match(collega.url, /account_onboarding$/);
+  const creato = inviati.findLast((v) => v.percorso === "/stripe/v2/core/accounts");
+  assert.equal(creato.auth, "Bearer sk_test_piattaforma");
+  assert.equal(creato.headers["stripe-version"], "2026-11-18.endive");
+  assert.equal(creato.headers["idempotency-key"], `account-${ristorante2.id}`);
+  assert.equal(creato.json.dashboard, "express");
+  assert.deepEqual(creato.json.defaults.responsibilities, { fees_collector: "stripe", losses_collector: "stripe" });
+  assert.equal(creato.json.configuration.merchant.capabilities.card_payments.requested, true);
+  const link = inviati.findLast((v) => v.percorso === "/stripe/v2/core/account_links");
+  assert.equal(link.json.account, "acct_test_due");
+  assert.match(link.json.use_case.account_onboarding.return_url, /\/admin\?stripe=fatto#account$/);
+  assert.match(link.json.use_case.account_onboarding.refresh_url, /\/admin\?stripe=rinnova#account$/);
+  await titolare2("/api/admin/stripe/collega", { method: "POST" });
+  assert.equal(inviati.filter((v) => v.percorso === "/stripe/v2/core/accounts").length, 1, "un secondo clic non crea un altro account");
+
+  // Finché Stripe non attiva i pagamenti restano valide le chiavi proprie del ristorante.
+  st = await (await titolare2("/api/admin/stripe")).json();
+  assert.deepEqual([st.collegato, st.pagamenti, st.da_completare], [true, false, 1]);
+  stripeFinto.pagamenti = "active";
+  st = await (await titolare2("/api/admin/stripe")).json();
+  assert.deepEqual([st.pagamenti, st.accrediti, st.da_completare], [true, true, 0]);
+  const dashboard = await (await titolare2("/api/admin/stripe/dashboard", { method: "POST" })).json();
+  assert.match(dashboard.url, /account_dashboard$/);
+
+  // Il cliente paga il ristorante: addebito diretto sull'account collegato, con la chiave della piattaforma.
+  const info = await (await chiama("/api/gift?r=trattoria-due")).json();
+  assert.equal(info.online, true);
+  const euro = info.importi[0];
+  const acquisto = await (await chiama("/api/gift?r=trattoria-due", {
+    method: "POST",
+    headers: { "cf-connecting-ip": "10.80.0.1" },
+    body: { importo: euro, acquirente_nome: "Lucia Verdi", acquirente_email: "lucia@esempio.it", destinatario_nome: "Gino", destinatario_email: "gino@esempio.it", privacy: true },
+  })).json();
+  const sessione = inviati.findLast((v) => v.percorso === "/stripe/v1/checkout/sessions");
+  assert.equal(sessione.auth, "Bearer sk_test_piattaforma");
+  assert.equal(sessione.headers["stripe-account"], "acct_test_due");
+  assert.equal(sessione.headers["idempotency-key"], `checkout-gift-${acquisto.id}`);
+
+  // Il pagamento arriva dal webhook unico della piattaforma, con l'account del ristorante.
+  const pagato = { id: "cs_connect", payment_status: "paid", amount_total: euro * 100, currency: "eur", metadata: { tipo: "gift", id: acquisto.id } };
+  const sconosciuto = await (await eventoStripe("checkout.session.completed", pagato, { account: "acct_nessuno" })).json();
+  assert.equal(sconosciuto.ignorato, "account");
+  const falso = await eventoStripe("checkout.session.completed", pagato, { account: "acct_test_due", segreto: "whsec_sbagliato" });
+  assert.equal(falso.status, 400, "firma sbagliata: né della piattaforma né del ristorante predefinito");
+  assert.equal((await eventoStripe("checkout.session.completed", pagato, { account: "acct_test_due" })).status, 200);
+  assert.ok(await attendiInvio((v) => v.json?.to?.[0] === "gino@esempio.it"), "dopo il pagamento la gift card arriva a chi la riceve");
+  const elenco = await (await titolare2("/api/admin/gift")).json();
+  assert.equal(elenco.gift_card.find((g) => g.id === acquisto.id).stato, "attiva");
+});
+
+test("abbonamento: il titolare attiva il piano con Stripe Billing e il webhook aggiorna stato e scadenze", async () => {
+  const percorso = `/api/piattaforma/ristoranti/${ristorante2.id}`;
+  let st = await (await titolare2("/api/admin/abbonamento")).json();
+  assert.equal(st.disponibile, true);
+  assert.equal(st.in_corso, false);
+  assert.deepEqual(st.piani.completo, { nome: "Completo", mese: 1900, anno: 19000 });
+  assert.equal((await titolare2("/api/admin/abbonamento/attiva", { method: "POST", body: { piano: "oro", ciclo: "mese" } })).status, 400);
+
+  // Prima attivazione: prezzi creati una volta (prezzi finali, senza IVA), cliente Stripe, pagina di Checkout.
+  const attiva = await titolare2("/api/admin/abbonamento/attiva", { method: "POST", body: { piano: "completo", ciclo: "anno" } });
+  assert.equal(attiva.status, 200);
+  assert.match((await attiva.json()).url, /^https:\/\/checkout\.stripe\.com\//);
+  const prezzi = inviati.filter((v) => v.percorso === "/stripe/v1/prices" && v.metodo === "POST");
+  assert.equal(prezzi.length, 6, "tre piani, mensile e annuale");
+  const annuale = prezzi.find((v) => v.form.lookup_key === "tavoloqui_completo_anno").form;
+  assert.deepEqual([annuale.unit_amount, annuale["recurring[interval]"], annuale.currency], ["19000", "year", "eur"]);
+  assert.equal("tax_behavior" in annuale, false, "regime forfettario: niente imposte sui prezzi");
+  const cliente = inviati.findLast((v) => v.percorso === "/stripe/v1/customers");
+  assert.equal(cliente.headers["idempotency-key"], `cliente-${ristorante2.id}`);
+  assert.equal(cliente.auth, "Bearer sk_test_piattaforma");
+  const checkout = inviati.findLast((v) => v.percorso === "/stripe/v1/checkout/sessions").form;
+  assert.equal(checkout.mode, "subscription");
+  assert.equal(checkout["managed_payments[enabled]"], "false", "il venditore è SetADV, non Stripe");
+  assert.equal(checkout.customer, "cus_test_due");
+  assert.equal(checkout["line_items[0][price]"], "price_tavoloqui_completo_anno_19000");
+  assert.equal(checkout["subscription_data[metadata][ristorante_id]"], ristorante2.id);
+  assert.ok(Number(checkout["subscription_data[trial_end]"]) > Date.now() / 1000 + 10 * 86400, "in prova: il primo addebito parte alla fine della prova");
+  assert.match(checkout.success_url, /\/admin\?abbonamento=fatto#account$/);
+  assert.equal(inviati.findLast((v) => v.percorso === "/stripe/v1/checkout/sessions").headers["stripe-account"], undefined, "si paga la piattaforma, non il ristorante");
+
+  // Ripensamento prima di pagare: i prezzi e il cliente esistono già.
+  await titolare2("/api/admin/abbonamento/attiva", { method: "POST", body: { piano: "base", ciclo: "mese" } });
+  assert.equal(inviati.filter((v) => v.percorso === "/stripe/v1/prices" && v.metodo === "POST").length, 6);
+  assert.equal(inviati.filter((v) => v.percorso === "/stripe/v1/customers").length, 1);
+
+  // Il webhook della piattaforma (senza account collegato) rilegge l'abbonamento da Stripe.
+  const tra = (giorni) => Math.floor(Date.now() / 1000) + giorni * 86400;
+  const voce = (fine) => ({ data: [{ price: { lookup_key: "tavoloqui_completo_anno" }, current_period_end: fine }] });
+  stripeFinto.abbonamento = { id: "sub_test_due", customer: "cus_test_due", status: "trialing", trial_end: tra(14), metadata: { ristorante_id: ristorante2.id }, items: voce(tra(14)) };
+  assert.equal((await eventoStripe("customer.subscription.created", { id: "sub_test_due" }, { segreto: "whsec_sbagliato" })).status, 400);
+  assert.equal((await eventoStripe("customer.subscription.created", { id: "sub_test_due" }, { segreto: SEGRETO_PIATTAFORMA })).status, 200);
+  let s = await (await titolare2("/api/admin/sessione")).json();
+  assert.equal(s.ristorante.stato, "prova");
+  assert.deepEqual(s.ristorante.moduli.sort(), ["fidelity", "gift", "ordini", "sondaggi", "whatsapp"], "il piano Completo accende tutti i moduli");
+  st = await (await titolare2("/api/admin/abbonamento")).json();
+  assert.deepEqual([st.in_corso, st.stato, st.piano, st.ciclo], [true, "trialing", "completo", "anno"]);
+  assert.equal((await titolare2("/api/admin/abbonamento/attiva", { method: "POST", body: { piano: "base", ciclo: "mese" } })).status, 409, "un solo abbonamento");
+
+  // Primo pagamento riuscito: account attivo e pagato fino alla fine del periodo.
+  const fine = tra(379);
+  stripeFinto.abbonamento = { ...stripeFinto.abbonamento, status: "active", trial_end: null, items: voce(fine) };
+  await eventoStripe("invoice.paid", { id: "in_test", parent: { subscription_details: { subscription: "sub_test_due" } } }, { segreto: SEGRETO_PIATTAFORMA });
+  let d = (await (await piattaforma(percorso)).json()).ristorante;
+  assert.equal(d.stato, "attivo");
+  assert.equal(d.pagato_fino, new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date(fine * 1000)));
+  assert.equal(d.prezzo_mensile, 1583, "annuale: 190 € diviso 12 per il ricavo mensile");
+  assert.deepEqual([d.abbonamento_stato, d.abbonamento_ciclo, d.stripe_cliente_id], ["active", "anno", "cus_test_due"]);
+
+  // Portale Stripe: una sola configurazione, riusata.
+  const portale = await (await titolare2("/api/admin/abbonamento/portale", { method: "POST" })).json();
+  assert.equal(portale.url, "https://billing.stripe.com/p/session/test_due");
+  await titolare2("/api/admin/abbonamento/portale", { method: "POST" });
+  assert.equal(inviati.filter((v) => v.percorso.startsWith("/stripe/v1/billing_portal/configurations") && v.metodo === "POST").length, 1);
+  const conf = inviati.find((v) => v.percorso === "/stripe/v1/billing_portal/configurations" && v.metodo === "POST").form;
+  assert.equal(conf["features[subscription_cancel][mode]"], "at_period_end");
+
+  // Abbonamento terminato: il ristorante è sospeso, ma può riattivarlo dalla pagina Account.
+  stripeFinto.abbonamento = { ...stripeFinto.abbonamento, status: "canceled" };
+  await eventoStripe("customer.subscription.deleted", { id: "sub_test_due" }, { segreto: SEGRETO_PIATTAFORMA });
+  s = await (await titolare2("/api/admin/sessione")).json();
+  assert.equal(s.ristorante.stato, "sospeso");
+  assert.match(s.ristorante.motivo, /pagina Account/);
+  assert.equal((await titolare2("/api/admin/configurazione", { method: "PUT", body: {} })).status, 403);
+  assert.equal((await titolare2("/api/admin/abbonamento/attiva", { method: "POST", body: { piano: "completo", ciclo: "mese" } })).status, 200, "da sospeso si può riattivare");
+  stripeFinto.abbonamento = { ...stripeFinto.abbonamento, id: "sub_test_nuovo", status: "active", items: voce(fine) };
+  await eventoStripe("checkout.session.completed", { id: "cs_abb", mode: "subscription", subscription: "sub_test_nuovo" }, { segreto: SEGRETO_PIATTAFORMA });
+  assert.equal((await (await titolare2("/api/admin/sessione")).json()).ristorante.stato, "attivo");
+
+  // Una sospensione decisa dalla piattaforma per altri motivi non la toglie Stripe.
+  await piattaforma(`${percorso}/stato`, { method: "POST", body: { stato: "sospeso", motivo: "Verifica in corso" } });
+  await eventoStripe("invoice.paid", { id: "in_test2", subscription: "sub_test_nuovo" }, { segreto: SEGRETO_PIATTAFORMA });
+  d = (await (await piattaforma(percorso)).json()).ristorante;
+  assert.deepEqual([d.stato, d.motivo_sospensione], ["sospeso", "Verifica in corso"]);
+
+  // Torna come prima per i test successivi.
+  await piattaforma(`${percorso}/stato`, { method: "POST", body: { stato: "attivo" } });
+  await piattaforma(percorso, { method: "PATCH", body: { piano: "pro", moduli: ["gift", "fidelity"], prezzo_mensile: "59" } });
+});
+
 test("ruoli: lo staff lavora sul servizio, la sola lettura consulta", async () => {
   const invito = await (await titolare2("/api/admin/utenti", { method: "POST", body: { email: "staff@due.it", nome: "Marco", ruolo: "staff" } })).json();
   assert.equal(invito.inviata, true);
@@ -1151,6 +1360,9 @@ test("ruoli: lo staff lavora sul servizio, la sola lettura consulta", async () =
   assert.equal((await staff("/api/admin/configurazione", { method: "PUT", body: {} })).status, 403);
   assert.equal((await staff("/api/admin/clienti.csv")).status, 403);
   assert.equal((await staff("/api/admin/utenti")).status, 403);
+  assert.equal((await staff("/api/admin/stripe")).status, 403, "Stripe lo gestisce solo il titolare");
+  assert.equal((await staff("/api/admin/stripe/collega", { method: "POST" })).status, 403);
+  assert.equal((await staff("/api/admin/abbonamento")).status, 403, "l'abbonamento lo gestisce solo il titolare");
 
   const l = await (await titolare2("/api/admin/utenti", { method: "POST", body: { email: "socio@due.it", ruolo: "lettura" } })).json();
   await attivaAccount(l.link, "password-del-socio", "10.70.3.3");

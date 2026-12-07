@@ -1,2 +1,6 @@
 ADMIN_PASSWORD=scegli-una-password-di-prova
 SESSION_SECRET=stringa-casuale-lunga-almeno-32-caratteri
+# Stripe Connect (solo chiavi di TEST: sk_test_..., whsec_... della sandbox)
+# STRIPE_PIATTAFORMA_KEY=sk_test_...
+# STRIPE_PIATTAFORMA_WEBHOOK_SECRET=whsec_...  (con "stripe listen --forward-to localhost:8787/api/stripe/webhook --forward-connect-to localhost:8787/api/stripe/webhook": un solo segreto per Connect e abbonamenti)
+# STRIPE_ABBONAMENTI_WEBHOOK_SECRET=whsec_...  (solo se in produzione gli eventi degli abbonamenti arrivano da un endpoint separato)

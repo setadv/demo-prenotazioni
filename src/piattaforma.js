@@ -84,6 +84,10 @@ function vista(r) {
     pagato_fino: r.pagato_fino,
     pagamento_scaduto: r.stato === "attivo" && Boolean(r.pagato_fino) && r.pagato_fino < o,
     prezzo_mensile: r.prezzo_mensile,
+    // Abbonamento Stripe Billing: se c'è, stato, piano e scadenze li aggiorna il webhook.
+    abbonamento_stato: r.abbonamento_stato || null,
+    abbonamento_ciclo: r.abbonamento_ciclo || null,
+    stripe_cliente_id: r.stripe_cliente_id ?? null,
     motivo_sospensione: r.motivo_sospensione,
     ragione_sociale: r.ragione_sociale,
     partita_iva: r.partita_iva,

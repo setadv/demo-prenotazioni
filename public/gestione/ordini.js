@@ -178,7 +178,7 @@ export async function vistaOrdini(contenitore) {
       {
         chiave: "pagamento_alla_consegna",
         tipo: "spunta",
-        etichetta: moduli.stripe ? "Pagamento al ritiro o alla consegna (oltre al pagamento online con Stripe)" : "Pagamento al ritiro o alla consegna. Il pagamento online si attiva con i secret di Stripe.",
+        etichetta: moduli.stripe ? "Pagamento al ritiro o alla consegna (oltre al pagamento online con Stripe)" : "Pagamento al ritiro o alla consegna. Il pagamento online si attiva collegando Stripe dalla pagina Account.",
       },
       { chiave: "ordini_preparazione", tipo: "numero", etichetta: "Minuti di preparazione", min: 10, max: 240, aiuto: "Il primo orario ordinabile è adesso più questo tempo." },
       { chiave: "ordini_max_fascia", tipo: "numero", etichetta: "Ordini massimi per orario", min: 1, max: 50 },

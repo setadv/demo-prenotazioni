@@ -44,6 +44,8 @@ export async function infoRistorante(env) {
   const versione = (k) => media.results.find((m) => m.chiave === k)?.aggiornato_il ?? null;
   return json({
     nome: imp.nome,
+    // Il ristorante dimostrativo (Osteria del Melograno): solo lì la pagina avvisa che i dati sono inventati.
+    demo: env.RID === "demo",
     indirizzo: imp.indirizzo,
     telefono: imp.telefono,
     descrizione: imp.descrizione,

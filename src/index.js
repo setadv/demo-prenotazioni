@@ -87,6 +87,9 @@ import {
 } from "./ristoranti.js";
 import { MODULI, PIANI } from "./predefiniti.js";
 import { infoIscrizione, iscriviRistorante } from "./iscrizione.js";
+import { collegaStripe, dashboardStripe, eventoPiattaforma, statoStripe } from "./connect.js";
+import { attivaAbbonamento, portaleAbbonamento, statoAbbonamento } from "./abbonamenti.js";
+import { verificaEvento } from "./pagamenti.js";
 
 const ID = "[0-9a-f-]{36}";
 
@@ -136,6 +139,18 @@ async function gestisciApi(request, env, url, ctx) {
   }
   const st = p.match(/^\/api\/stripe\/webhook(?:\/([0-9a-f-]{36}|demo))?$/);
   if (st && m === "POST") {
+    // Webhook unico della piattaforma: l'evento dice da quale account collegato arriva (Connect),
+    // senza account riguarda gli abbonamenti. Nel Dashboard possono essere due endpoint con due segreti.
+    if (!st[1] && env.STRIPE_PIATTAFORMA_WEBHOOK_SECRET) {
+      const corpo = await request.text();
+      const firma = request.headers.get("stripe-signature");
+      const evento =
+        (await verificaEvento(corpo, firma, env.STRIPE_PIATTAFORMA_WEBHOOK_SECRET)) ??
+        (await verificaEvento(corpo, firma, env.STRIPE_ABBONAMENTI_WEBHOOK_SECRET));
+      if (evento) return eventoPiattaforma(env, evento, origine);
+      // Firma non della piattaforma: può essere il webhook del ristorante predefinito con chiavi proprie.
+      request = new Request(request.url, { method: "POST", headers: request.headers, body: corpo });
+    }
     const r = st[1] ? await ristorantePerId(env, st[1]) : await ristoranteRichiesta(request, new URL(origine), env);
     if (!r) return new Response("Ristorante non trovato", { status: 404 });
     return webhookStripe(request, await contesto(env, r, origine));
@@ -217,8 +232,9 @@ async function apiGestione(request, env, url, ctx) {
   const ruolo = s.a ? "titolare" : s.ruolo;
   if (!permesso(ruolo, m, p)) return errore("Il tuo ruolo non permette questa operazione. Chiedi al titolare.", 403);
   // Account sospeso o prova finita: si può consultare tutto ma non modificare (l'assistenza sì).
+  // Restano possibili il cambio password e l'attivazione dell'abbonamento, che riattiva l'account.
   const sola = !operativo(r) && !s.a;
-  if (sola && m !== "GET" && m !== "HEAD" && p !== "/api/admin/password") {
+  if (sola && m !== "GET" && m !== "HEAD" && p !== "/api/admin/password" && !p.startsWith("/api/admin/abbonamento/")) {
     return errore("L'account è sospeso: puoi consultare i dati ma non modificarli. Contatta l'assistenza per riattivarlo.", 403);
   }
   const env2 = await contesto(env, r, url.origin);
@@ -256,6 +272,13 @@ async function apiGestione(request, env, url, ctx) {
     return json({ utente: await modificaUtente(env, { ristoranteId: r.id, id: ut[1], ruolo: corpo.ruolo, attivo: corpo.attivo, autore, ioId: utente.id }) });
   }
   if (ut && ut[2] && m === "POST") return json(await nuovoInvito(env, { ristoranteId: r.id, id: ut[1], origine: url.origin, autore }));
+  // Pagamenti online: collegamento del ristorante a Stripe Connect (solo il titolare, vedi permesso()).
+  if (p === "/api/admin/stripe" && m === "GET") return statoStripe(env2);
+  if (p === "/api/admin/stripe/collega" && m === "POST") return collegaStripe(env2, { origine: url.origin, email: utente.email, autore });
+  if (p === "/api/admin/stripe/dashboard" && m === "POST") return dashboardStripe(env2, { origine: url.origin });
+  if (p === "/api/admin/abbonamento" && m === "GET") return statoAbbonamento(env2);
+  if (p === "/api/admin/abbonamento/attiva" && m === "POST") return attivaAbbonamento(request, env2, { origine: url.origin, autore });
+  if (p === "/api/admin/abbonamento/portale" && m === "POST") return portaleAbbonamento(env2, { origine: url.origin });
   return rotteGestione(request, env2, url, ctx, p, m);
 }
 

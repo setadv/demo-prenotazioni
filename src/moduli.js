@@ -66,7 +66,7 @@ const MODULI = {
       ...tradotto(v, "messaggio_ordine", "Il messaggio dell'ordine", { richiesto: "{link}" }),
     };
     if (valori.ordini_attivi && !valori.pagamento_alla_consegna && !stripeAttivo(env)) {
-      throw new ErroreRichiesta("Attiva il pagamento al ritiro o alla consegna, oppure configura Stripe per i pagamenti online.");
+      throw new ErroreRichiesta("Attiva il pagamento al ritiro o alla consegna, oppure collega Stripe dalla pagina Account per i pagamenti online.");
     }
     return valori;
   },

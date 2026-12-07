@@ -96,6 +96,8 @@ const SOLO_TITOLARE = [
   ["GET", /^\/api\/admin\/clienti\.csv$/],
   [null, /^\/api\/admin\/media\//],
   [null, /^\/api\/admin\/utenti/],
+  [null, /^\/api\/admin\/stripe/],
+  [null, /^\/api\/admin\/abbonamento/],
   ["POST", /^\/api\/admin\/gift\/[^/]+\/annulla$/],
 ];
 

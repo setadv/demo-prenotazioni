@@ -424,15 +424,38 @@ export async function notificaOrdineManuale(request, env, id) {
   return json({ ok: true });
 }
 
-/** Webhook di Stripe: attiva le gift card pagate e passa gli ordini pagati a Nuovo. */
+/** Webhook di un ristorante con chiavi Stripe proprie (sistema precedente a Connect). */
 export async function webhookStripe(request, env) {
-  if (!stripeAttivo(env)) return new Response("Pagamenti non configurati", { status: 503 });
+  if (!env.STRIPE_WEBHOOK_SECRET) return new Response("Pagamenti non configurati", { status: 503 });
   const evento = await eventoStripe(request, env);
   if (!evento) return new Response("Firma non valida", { status: 400 });
+  return eventoPagamento(env, evento, new URL(request.url).origin);
+}
+
+/** Importo atteso per ciò che è stato pagato, in centesimi (null se non esiste in questo ristorante). */
+async function importoAtteso(env, tipo, id) {
+  if (tipo === "gift") return (await env.DB.prepare("SELECT importo FROM gift_card WHERE id = ? AND ristorante_id = ?").bind(id, env.RID).first())?.importo ?? null;
+  if (tipo === "ordine") return (await env.DB.prepare("SELECT totale FROM ordini WHERE id = ? AND ristorante_id = ?").bind(id, env.RID).first())?.totale ?? null;
+  return null;
+}
+
+/**
+ * Evento di pagamento già verificato: attiva le gift card pagate e passa gli ordini pagati a Nuovo.
+ * I pagamenti con metodi non immediati arrivano dopo, con checkout.session.async_payment_succeeded.
+ */
+export async function eventoPagamento(env, evento, origine) {
   const sessione = evento.data?.object ?? {};
   const { tipo, id } = sessione.metadata ?? {};
-  const origine = new URL(request.url).origin;
-  if (evento.type === "checkout.session.completed" && sessione.payment_status === "paid") {
+  const pagata =
+    (evento.type === "checkout.session.completed" && sessione.payment_status === "paid") || evento.type === "checkout.session.async_payment_succeeded";
+  const nonPagata = evento.type === "checkout.session.expired" || evento.type === "checkout.session.async_payment_failed";
+  if (pagata && (tipo === "gift" || tipo === "ordine")) {
+    // L'importo pagato deve essere quello dell'ordine o della gift card: altrimenti non si attiva nulla.
+    const atteso = await importoAtteso(env, tipo, id);
+    if (atteso === null || sessione.amount_total !== atteso || String(sessione.currency ?? "eur").toLowerCase() !== "eur") {
+      console.error(`Pagamento Stripe ${sessione.id} ignorato: importo ${sessione.amount_total} invece di ${atteso}`);
+      return json({ ricevuto: true, ignorato: "importo" });
+    }
     if (tipo === "gift") await attivaGift(env, id, origine, sessione.id);
     if (tipo === "ordine") {
       const pagato = await env.DB.prepare("UPDATE ordini SET pagato = 1, stato = 'nuovo', aggiornato_il = ? WHERE id = ? AND ristorante_id = ? AND stato IN ('in_attesa_pagamento', 'annullato')")
@@ -442,7 +465,7 @@ export async function webhookStripe(request, env) {
       if (pagato.meta.changes) await avvisaOrdine(env, await leggiImpostazioni(env), id, origine);
     }
   }
-  if (evento.type === "checkout.session.expired" && tipo === "ordine") {
+  if (nonPagata && tipo === "ordine") {
     await env.DB.prepare("UPDATE ordini SET stato = 'annullato', aggiornato_il = ? WHERE id = ? AND ristorante_id = ? AND stato = 'in_attesa_pagamento'")
       .bind(new Date().toISOString(), id, env.RID)
       .run();

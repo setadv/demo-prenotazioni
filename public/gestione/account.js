@@ -81,6 +81,8 @@ export async function vistaAccount(contenitore) {
   );
 
   const persone = h("div", {});
+  const pagamenti = h("div", {});
+  const abbonamento = h("div", {});
   contenitore.append(
     h("div", { class: "testata-vista" }, h("h1", {}, "Account")),
     h(
@@ -112,12 +114,154 @@ export async function vistaAccount(contenitore) {
         h("div", {}, h("dt", {}, "Funzioni incluse"), h("dd", {}, ["Prenotazioni, menù, QR, CRM, recensioni", ...r.moduli.map((m) => MODULI[m] ?? m)].join(" · "))),
         h("div", {}, h("dt", {}, "Indirizzo pubblico"), h("dd", {}, h("a", { href: r.indirizzo, target: "_blank", rel: "noopener" }, r.indirizzo))),
       ),
-      h("p", { class: "legenda" }, "Per cambiare piano o aggiungere funzioni contatta l'assistenza."),
+      titolare ? abbonamento : h("p", { class: "legenda" }, "Il piano lo gestisce il titolare del ristorante."),
     ),
+    h("section", { class: "blocco", hidden: !titolare }, h("h2", {}, "Pagamenti online (Stripe)"), pagamenti),
     h("section", { class: "blocco", hidden: !titolare }, h("h2", {}, "Persone che usano il pannello"), persone),
   );
 
   if (!titolare) return {};
+
+  /** Apre una pagina di Stripe (procedura di collegamento o dashboard) chiedendo un link nuovo al server. */
+  async function vaiA(percorso, pulsante) {
+    if (pulsante) pulsante.disabled = true;
+    try {
+      const { url } = await api(percorso, { metodo: "POST" });
+      location.assign(url);
+    } catch (err) {
+      avviso(err.message, "errore");
+      if (pulsante) pulsante.disabled = false;
+    }
+  }
+
+  async function caricaPagamenti() {
+    // Ritorno dalla procedura di Stripe: ?stripe=fatto (finita o interrotta) o ?stripe=rinnova (link scaduto).
+    const ritorno = new URLSearchParams(location.search).get("stripe");
+    if (ritorno) history.replaceState(null, "", `${location.pathname}${location.hash}`);
+    if (ritorno === "rinnova") return vaiA("/api/admin/stripe/collega");
+    let st;
+    try {
+      st = await api("/api/admin/stripe");
+    } catch (err) {
+      pagamenti.replaceChildren(h("p", { class: "messaggio", role: "alert" }, err.message));
+      return;
+    }
+    const collega = h("button", { type: "button", class: "azione compatta", onclick: (e) => vaiA("/api/admin/stripe/collega", e.target) }, st.collegato ? "Completa i dati su Stripe" : "Collega Stripe");
+    const dashboard = h("button", { type: "button", class: "secondario", onclick: (e) => vaiA("/api/admin/stripe/dashboard", e.target) }, "Apri la dashboard Stripe");
+    const stato = (attivo, si, no) => h("dd", {}, attivo ? `✓ ${si}` : no);
+    if (!st.disponibile) {
+      pagamenti.replaceChildren(h("p", { class: "legenda" }, "I pagamenti online con Stripe non sono ancora attivi sulla piattaforma. Per ora gli ordini si pagano al ritiro o alla consegna."));
+    } else if (!st.collegato) {
+      pagamenti.replaceChildren(
+        h("p", {}, "Collega un account Stripe per incassare online gli ordini da asporto e le gift card. I clienti pagano direttamente il tuo ristorante; le commissioni di Stripe sono a carico tuo, TavoloQui non trattiene nulla."),
+        h("p", { class: "legenda" }, "Ti servono i dati dell'attività, un documento del titolare e l'IBAN per gli accrediti. Ci vogliono pochi minuti."),
+        h("div", { class: "pulsanti-dialogo" }, collega),
+      );
+    } else {
+      pagamenti.replaceChildren(
+        h(
+          "dl",
+          { class: "scheda-dati" },
+          h("div", {}, h("dt", {}, "Pagamenti con carta"), stato(st.pagamenti, "Attivi", "Non ancora attivi")),
+          h("div", {}, h("dt", {}, "Accrediti sul conto"), stato(st.accrediti, "Attivi", "Non ancora attivi")),
+          st.da_completare ? h("div", {}, h("dt", {}, "Da completare"), h("dd", {}, `${st.da_completare} informazioni richieste da Stripe`)) : null,
+        ),
+        st.pagamenti && !st.da_completare
+          ? h("p", { class: "legenda" }, "Dalla dashboard Stripe vedi incassi e accrediti e fai i rimborsi.")
+          : h("p", { class: "legenda" }, "Stripe attiva i pagamenti dopo aver verificato i dati. Se mancano informazioni, completale con il pulsante qui sotto."),
+        h("div", { class: "pulsanti-dialogo" }, st.pagamenti && !st.da_completare ? null : collega, dashboard),
+      );
+    }
+    if (ritorno === "fatto") avviso(st.pagamenti ? "Stripe è collegato: i pagamenti online sono attivi." : "Dati inviati a Stripe. I pagamenti si attivano appena Stripe completa la verifica.");
+  }
+  caricaPagamenti();
+
+  const euro = (centesimi) => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(centesimi / 100);
+  const giorno = (data) => testoData(data, { day: "numeric", month: "long", year: "numeric" });
+  const STATI_ABBONAMENTO = {
+    trialing: "In prova: il primo addebito parte alla fine della prova",
+    active: "Attivo",
+    past_due: "Pagamento non riuscito: Stripe riprova nei prossimi giorni. Controlla la carta.",
+    unpaid: "Non pagato",
+    paused: "In pausa",
+    incomplete: "Pagamento da completare",
+  };
+
+  async function caricaAbbonamento() {
+    const ritorno = new URLSearchParams(location.search).get("abbonamento");
+    if (ritorno) history.replaceState(null, "", `${location.pathname}${location.hash}`);
+    let st;
+    try {
+      st = await api("/api/admin/abbonamento");
+    } catch (err) {
+      abbonamento.replaceChildren(h("p", { class: "messaggio", role: "alert" }, err.message));
+      return;
+    }
+    const fiscale = h("p", { class: "legenda" }, "Prezzi finali, senza IVA (regime forfettario). La fattura elettronica ti arriva tramite SDI; le ricevute di Stripe non sono fatture.");
+    if (!st.disponibile) {
+      abbonamento.replaceChildren(h("p", { class: "legenda" }, "Per attivare o cambiare il piano contatta l'assistenza."));
+      return;
+    }
+    if (st.in_corso) {
+      const gestisci = h("button", { type: "button", class: "secondario", onclick: (e) => vaiA("/api/admin/abbonamento/portale", e.target) }, "Gestisci abbonamento");
+      const piano = st.piani[st.piano];
+      abbonamento.replaceChildren(
+        h(
+          "dl",
+          { class: "scheda-dati" },
+          h("div", {}, h("dt", {}, "Abbonamento"), h("dd", {}, STATI_ABBONAMENTO[st.stato] ?? st.stato)),
+          piano && st.ciclo ? h("div", {}, h("dt", {}, "Prezzo"), h("dd", {}, st.ciclo === "anno" ? `${euro(piano.anno)} all'anno` : `${euro(piano.mese)} al mese`)) : null,
+          st.stato === "active" && st.pagato_fino && !st.disdetta ? h("div", {}, h("dt", {}, "Prossimo rinnovo"), h("dd", {}, giorno(st.pagato_fino))) : null,
+          st.disdetta ? h("div", {}, h("dt", {}, "Disdetto"), h("dd", {}, `resta attivo fino al ${giorno(st.disdetta)}`)) : null,
+        ),
+        h("p", { class: "legenda" }, "Da «Gestisci abbonamento» cambi carta o piano, vedi i pagamenti e puoi disdire: la disdetta vale dalla fine del periodo già pagato."),
+        fiscale,
+        h("div", { class: "pulsanti-dialogo" }, gestisci),
+      );
+    } else {
+      const inProva = r.stato === "prova";
+      const scelta = h(
+        "form",
+        {
+          class: "campi",
+          onsubmit: async (e) => {
+            e.preventDefault();
+            const d = Object.fromEntries(new FormData(e.target));
+            const pulsante = e.target.querySelector("button[type=submit]");
+            pulsante.disabled = true;
+            try {
+              const { url } = await api("/api/admin/abbonamento/attiva", { metodo: "POST", corpo: d });
+              location.assign(url);
+            } catch (err) {
+              avviso(err.message, "errore");
+              pulsante.disabled = false;
+            }
+          },
+        },
+        h(
+          "label",
+          {},
+          "Piano",
+          h("select", { name: "piano" }, Object.entries(st.piani).map(([k, p]) => h("option", { value: k, selected: k === st.piano }, `${p.nome}: ${euro(p.mese)} al mese o ${euro(p.anno)} all'anno`))),
+        ),
+        h("label", {}, "Pagamento", h("select", { name: "ciclo" }, h("option", { value: "mese" }, "Ogni mese"), h("option", { value: "anno" }, "Ogni anno (2 mesi gratis)"))),
+        h("button", { type: "submit", class: "azione compatta" }, "Attiva l'abbonamento"),
+      );
+      abbonamento.replaceChildren(
+        h(
+          "p",
+          {},
+          inProva && r.prova_fino
+            ? `Inserisci ora la carta: non paghi nulla fino al ${giorno(r.prova_fino)}, poi l'abbonamento si rinnova da solo.`
+            : "Scegli il piano e inserisci la carta su Stripe: l'account si attiva appena il pagamento va a buon fine.",
+        ),
+        scelta,
+        fiscale,
+      );
+    }
+    if (ritorno === "fatto") avviso(st.in_corso ? "Abbonamento attivato. Grazie!" : "Stiamo ricevendo la conferma da Stripe: ricarica la pagina tra qualche secondo.");
+  }
+  caricaAbbonamento();
 
   async function carica() {
     const { utenti, io } = await api("/api/admin/utenti");

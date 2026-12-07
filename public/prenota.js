@@ -50,7 +50,9 @@ function testiRistorante() {
   $("indirizzo").textContent = info.indirizzo;
   $("prezzo").textContent = info.prezzo_medio ? t("prezzo_medio", { n: info.prezzo_medio }) : "";
   $("descrizione").textContent = info.descrizioni?.[lingua()] || info.descrizione;
-  $("gruppi").textContent = t("gruppi", { max: info.max_persone_online, telefono: info.telefono });
+  $("gruppi").textContent = t(info.telefono ? "gruppi" : "gruppi_senza_telefono", { max: info.max_persone_online, telefono: info.telefono });
+  // L'avviso "dati inventati" vale solo per il ristorante dimostrativo, non per i ristoranti veri.
+  $("avviso-demo").hidden = !info.demo;
   $("logo").alt = t("logo_alt", { nome: info.nome });
   const moduli = info.moduli ?? {};
   const q = lingua() === "it" ? "" : `?lang=${lingua()}`;

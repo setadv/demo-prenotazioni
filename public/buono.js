@@ -43,7 +43,7 @@ function mostra(b) {
   $("qr").src = `/api/qr?codice=${encodeURIComponent(b.codice)}`;
   $("qr").alt = b.codice;
   $("validita").textContent = t("valida_fino", { data: testoData(b.scade_il, { day: "numeric", month: "long", year: "numeric" }) });
-  $("contatti").textContent = `${b.ristorante.indirizzo} · ${b.ristorante.telefono}`;
+  $("contatti").textContent = [b.ristorante.indirizzo, b.ristorante.telefono].filter(Boolean).join(" · ");
   const inAttesa = b.stato === "in_attesa_pagamento";
   $("attivazione").hidden = !inAttesa;
   $("attivazione").textContent = t("gift_in_attivazione");
