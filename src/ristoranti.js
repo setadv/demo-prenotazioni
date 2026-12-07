@@ -63,14 +63,25 @@ export async function decifra(env, testo) {
   }
 }
 
-/** Ristorante della richiesta pubblica: sottodominio, poi ?r=, header, cookie e infine il ristorante predefinito. */
-export function slugRichiesta(request, url, env) {
+/**
+ * Slug riservati: non possono diventare sottodomini di un ristorante. Con DOMINIO_BASE = tavoloqui.it
+ * questi sottodomini restano della piattaforma (app.tavoloqui.it è il pannello, non un ristorante "app").
+ */
+export const RISERVATI = new Set(["www", "admin", "api", "app", "piattaforma", "mail", "assistenza", "help", "static", "cdn", "demo-prenotazioni"]);
+
+/** Slug del ristorante preso dal sottodominio di DOMINIO_BASE, oppure null (altri domini e sottodomini riservati). */
+export function sottodominioRistorante(url, env) {
   const host = url.hostname.toLowerCase();
   const base = String(env.DOMINIO_BASE ?? "").toLowerCase();
-  if (base && host.endsWith(`.${base}`)) {
-    const sotto = host.slice(0, -base.length - 1);
-    if (SLUG.test(sotto)) return sotto;
-  }
+  if (!base || !host.endsWith(`.${base}`)) return null;
+  const sotto = host.slice(0, -base.length - 1);
+  return SLUG.test(sotto) && !RISERVATI.has(sotto) ? sotto : null;
+}
+
+/** Ristorante della richiesta pubblica: sottodominio, poi ?r=, header, cookie e infine il ristorante predefinito. */
+export function slugRichiesta(request, url, env) {
+  const sotto = sottodominioRistorante(url, env);
+  if (sotto) return sotto;
   const cookie = (request.headers.get("cookie") ?? "").match(/(?:^|;\s*)r=([a-z0-9-]{1,40})/)?.[1];
   for (const s of [url.searchParams.get("r"), request.headers.get("x-ristorante"), cookie, env.RISTORANTE_PREDEFINITO]) {
     if (s && SLUG.test(s)) return s;

@@ -2,6 +2,7 @@ import { creaUtente, elencoUtenti, modificaUtente, nuovoInvito, NOMI_RUOLI } fro
 import { MODULI, ORARI_INIZIALI, PIANI, TAVOLI_INIZIALI } from "./predefiniti.js";
 import {
   CHIAVI_INTEGRAZIONI,
+  RISERVATI,
   SLUG,
   STATI_RISTORANTE,
   cifra,
@@ -15,8 +16,6 @@ import {
 } from "./ristoranti.js";
 import { ErroreRichiesta, dataValida, emailValida, json, leggiJson, oraRoma, spostaData, testo } from "./util.js";
 
-/** Slug riservati: non possono diventare sottodomini di un ristorante. */
-const RISERVATI = new Set(["www", "admin", "api", "app", "piattaforma", "mail", "assistenza", "help", "static", "cdn", "demo-prenotazioni"]);
 
 /** Tabelle con i dati di un ristorante, nell'ordine in cui si possono cancellare. */
 const TABELLE_RISTORANTE = [

@@ -82,6 +82,7 @@ import {
   ristorantePerSlug,
   ristoranteRichiesta,
   slugRichiesta,
+  sottodominioRistorante,
   statoEffettivo,
 } from "./ristoranti.js";
 import { MODULI, PIANI } from "./predefiniti.js";
@@ -111,8 +112,7 @@ async function ristoranteDelLink(env, percorso) {
 
 /** Ristorante delle pagine pubbliche: sottodominio, ?r=, header, ristorante di chi è collegato, cookie, predefinito. */
 async function ristorantePubblico(request, url, env) {
-  const base = String(env.DOMINIO_BASE ?? "").toLowerCase();
-  const daIndirizzo = (base && url.hostname.toLowerCase().endsWith(`.${base}`)) || url.searchParams.get("r") || request.headers.get("x-ristorante");
+  const daIndirizzo = sottodominioRistorante(url, env) || url.searchParams.get("r") || request.headers.get("x-ristorante");
   if (!daIndirizzo) {
     const s = await leggiSessione(request, env, "gestione");
     if (s) return ristorantePerId(env, s.r);
@@ -361,7 +361,7 @@ async function apiPiattaforma(request, env, url) {
 async function servi(request, env, url) {
   const risposta = await env.ASSETS.fetch(request);
   const r = url.searchParams.get("r");
-  if (!r || !SLUG.test(r) || (env.DOMINIO_BASE && url.hostname.endsWith(`.${env.DOMINIO_BASE}`))) return risposta;
+  if (!r || !SLUG.test(r) || sottodominioRistorante(url, env)) return risposta;
   const nuova = new Response(risposta.body, risposta);
   nuova.headers.append("set-cookie", `r=${r}; Path=/; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`);
   return nuova;
