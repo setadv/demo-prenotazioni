@@ -725,6 +725,8 @@ input.largo { width: 100%; }
 .piano[aria-checked="true"] { border-color: var(--melograno); box-shadow: 0 0 0 3px var(--rosa-chiaro); }
 .nome-piano { font: 400 1.4rem "Young Serif", Georgia, serif; }
 .prezzo-piano { color: var(--grigio); font-weight: 600; }
+.iscrizione .prezzo-piano { display: grid; gap: .1rem; font-weight: 400; font-size: .85rem; }
+.iscrizione .prezzo-piano strong { color: var(--bottiglia); font-size: 1.05rem; }
 .funzioni-piano { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .88rem; color: var(--grigio); }
 .iscrizione .spunta { margin: 0 0 1rem; }
 .iscrizione .spunta a, .iscrizione .legenda a { color: var(--melograno); }

@@ -6,17 +6,17 @@ import { registra, ristorantePerId } from "./ristoranti.js";
 import { ErroreRichiesta, emailValida, errore, impronta, json, leggiJson, limiteSuperato, registraTentativo, testo } from "./util.js";
 
 const giorniProva = (env) => {
-  const n = Number(env.GIORNI_PROVA ?? 14);
-  return Number.isInteger(n) && n >= 1 && n <= 90 ? n : 14;
+  const n = Number(env.GIORNI_PROVA ?? 30);
+  return Number.isInteger(n) && n >= 1 && n <= 90 ? n : 30;
 };
 const aperte = (env) => String(env.ISCRIZIONI ?? "aperte").toLowerCase() !== "chiuse";
 
-/** Dati per la pagina di iscrizione: piani (senza prezzi), prova gratuita e link ai termini. */
+/** Dati per la pagina di iscrizione: piani con prezzi mensili e annuali, prova gratuita e link ai termini. */
 export function infoIscrizione(env) {
   return json({
     aperte: aperte(env),
     giorni_prova: giorniProva(env),
-    piani: Object.fromEntries(Object.entries(PIANI).map(([k, p]) => [k, { nome: p.nome, moduli: p.moduli.map((m) => MODULI[m]) }])),
+    piani: Object.fromEntries(Object.entries(PIANI).map(([k, p]) => [k, { nome: p.nome, prezzo: p.prezzo, annuale: p.annuale, moduli: p.moduli.map((m) => MODULI[m]) }])),
     // Di base le pagine legali della piattaforma (public/termini.html, privacy.html); un link esterno le sostituisce.
     termini: env.LINK_TERMINI || "/termini",
     privacy: env.LINK_PRIVACY || "/privacy",
