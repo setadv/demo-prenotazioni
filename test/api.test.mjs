@@ -146,6 +146,23 @@ after(async () => {
   rmSync(stato, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
+test("con DOMINIO_BASE ogni ristorante ha il suo sottodominio, quelli riservati restano della piattaforma", async () => {
+  const { slugRichiesta, sottodominioRistorante, urlRistorante } = await import("../src/ristoranti.js");
+  const env = { DOMINIO_BASE: "tavoloqui.it", RISTORANTE_PREDEFINITO: "melograno" };
+  const slug = (indirizzo) => slugRichiesta(new Request(indirizzo), new URL(indirizzo), env);
+  assert.equal(slug("https://osteria-da-mario.tavoloqui.it/"), "osteria-da-mario");
+  assert.equal(slug("https://osteria-da-mario.tavoloqui.it/?r=altro"), "osteria-da-mario", "il sottodominio vince su ?r=");
+  // app.tavoloqui.it è il pannello: non diventa il ristorante "app", e ?r= continua a funzionare.
+  assert.equal(sottodominioRistorante(new URL("https://app.tavoloqui.it/"), env), null);
+  assert.equal(slug("https://app.tavoloqui.it/?r=osteria"), "osteria");
+  assert.equal(slug("https://app.tavoloqui.it/"), "melograno");
+  for (const h of ["www.tavoloqui.it", "mail.tavoloqui.it", "tavoloqui.it", "a.b.tavoloqui.it", "tavoloqui.it.esempio.com"]) {
+    assert.equal(sottodominioRistorante(new URL(`https://${h}/`), env), null, h);
+  }
+  assert.equal(urlRistorante(env, { slug: "osteria" }, "https://app.tavoloqui.it").base, "https://osteria.tavoloqui.it");
+  assert.equal(sottodominioRistorante(new URL("https://osteria.tavoloqui.it/"), {}), null, "senza DOMINIO_BASE niente sottodomini");
+});
+
 test("le pagine si aprono con gli header di sicurezza", async () => {
   for (const [percorso, testo] of [
     ["/", "Prenota un tavolo"],

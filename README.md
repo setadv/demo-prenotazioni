@@ -38,11 +38,14 @@ Il token di build deve avere il permesso D1 Edit, oltre ai permessi per i Worker
 
 | Indirizzo | Cosa c'è | Dove |
 |---|---|---|
-| `app.tavoloqui.it` | la piattaforma (produzione, ramo `main`): pannello, /registrati, /piattaforma, pagine dei ristoranti con `?r=slug` | Worker, dominio personalizzato in `wrangler.jsonc` (`routes`) |
+| `app.tavoloqui.it` | la piattaforma (produzione, ramo `main`): pannello, /registrati, /piattaforma; `?r=slug` continua a funzionare | Worker, dominio personalizzato in `wrangler.jsonc` (`routes`) |
+| `<indirizzo>.tavoloqui.it` | pagine pubbliche di ogni ristorante (es. `melograno.tavoloqui.it`) | Worker: route `*.tavoloqui.it/*` e `DOMINIO_BASE` in `wrangler.jsonc`, record DNS jolly `*` |
 | `tavoloqui.it`, `www` | sito vetrina | hosting Serverplan; i file sono nella cartella `vetrina/`, da caricare in `public_html` |
 | `*.workers.dev` | produzione e anteprime | Worker, restano attive |
 
 Il dominio personalizzato si crea al primo deploy da `main`: Cloudflare aggiunge da solo il record DNS `app` e il certificato. Se il deploy si ferma per un errore di permessi sul dominio, il token di build non ha accesso alla zona `tavoloqui.it`: dagli i permessi sulla zona, oppure aggiungi il dominio a mano da Worker › Settings › Domains & Routes › Add › Custom domain. Le anteprime non usano il dominio personalizzato: restano sul loro indirizzo `workers.dev`.
+
+**Sottodomini dei ristoranti.** Con `DOMINIO_BASE` = `tavoloqui.it` ogni ristorante risponde su `<indirizzo>.tavoloqui.it` e tutti i link (pannello, email, QR) usano quell'indirizzo. Una volta sola, su Cloudflare › `tavoloqui.it` › DNS, aggiungi un record `AAAA` con nome `*`, valore `100::` e proxy attivo (nuvola arancione): i record che esistono già (radice, `www`, `mail`, `app`) hanno la precedenza e non cambiano. Il certificato SSL universale copre già `*.tavoloqui.it`. I nomi riservati (`app`, `www`, `mail`, `admin`, `api`… in `src/ristoranti.js`) non diventano mai ristoranti. Le anteprime non hanno `DOMINIO_BASE` e restano su `workers.dev` con `?r=`.
 
 `SITO_URL` (in `wrangler.jsonc`) è l'indirizzo dei link nei messaggi che partono dal Cron Trigger, dove non c'è una richiesta da cui ricavarlo.
 
@@ -58,7 +61,7 @@ Impostali sia per Produzione sia per Previews Base:
 
 Una sola app e un solo database: ogni riga porta l'id del ristorante (`ristorante_id`) e ogni query lo filtra. Il ristorante `demo` (indirizzo `melograno`) è quello di prima.
 
-**Come si trova il ristorante.** Pagine pubbliche: sottodominio di `DOMINIO_BASE` (es. `osteria.prenota.tuodominio.it`), poi `?r=indirizzo` (ricordato con un cookie), poi il ristorante di chi è collegato, poi la demo. I link personali (prenotazione, ordine, buono, sondaggio) portano il ristorante con sé. Pannello: il ristorante è quello della sessione, mai quello dell'indirizzo.
+**Come si trova il ristorante.** Pagine pubbliche: sottodominio di `DOMINIO_BASE` (es. `osteria.tavoloqui.it`), poi `?r=indirizzo` (ricordato con un cookie), poi il ristorante di chi è collegato, poi la demo. I link personali (prenotazione, ordine, buono, sondaggio) portano il ristorante con sé. Pannello: il ristorante è quello della sessione, mai quello dell'indirizzo.
 
 **Stati.** In prova (fino a una data), Attivo, Sospeso (con motivo), Disattivato. Prova scaduta o sospeso: le pagine pubbliche rispondono "non disponibile" e il pannello è in sola consultazione. Disattivato: niente pagine e niente accesso; solo da qui si può cancellare, scrivendo l'indirizzo per conferma.
 
@@ -79,7 +82,7 @@ Variabili aggiuntive (facoltative):
 - `LINK_TERMINI`, `LINK_PRIVACY`: indirizzi delle condizioni del servizio e dell'informativa, mostrati nella casella del consenso.
 
 - `SUPERADMIN_EMAIL`: email per il primo accesso a `/piattaforma`.
-- `DOMINIO_BASE`: es. `prenota.tuodominio.it`. Serve un dominio su Cloudflare con un record DNS `*.prenota` e una route del Worker `*.prenota.tuodominio.it/*`. Senza, gli indirizzi sono `/?r=indirizzo`.
+- `DOMINIO_BASE`: in produzione `tavoloqui.it` (vedi "Sottodomini dei ristoranti"). Serve un record DNS jolly con proxy e una route del Worker `*.<dominio>/*`. Senza, gli indirizzi sono `/?r=indirizzo`.
 - `RISTORANTE_PREDEFINITO`: indirizzo del ristorante mostrato senza sottodominio né `?r=` (di base la demo).
 - `CHIAVE_CIFRATURA`: chiave per cifrare le integrazioni. Se la imposti dopo aver salvato delle chiavi, vanno reinserite.
 

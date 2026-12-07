@@ -11,7 +11,12 @@
   "observability": { "enabled": true },
   // Produzione su app.tavoloqui.it (dominio personalizzato: Cloudflare crea da solo il record DNS e il certificato).
   // La radice tavoloqui.it resta la vetrina su Serverplan. workers.dev e i link delle anteprime restano attivi.
-  "routes": [{ "pattern": "app.tavoloqui.it", "custom_domain": true }],
+  // Ogni ristorante ha il suo sottodominio (osteria.tavoloqui.it): serve il record DNS jolly "*" con il proxy attivo.
+  // I sottodomini con un record proprio (www, mail, la radice su Serverplan) non passano dal Worker.
+  "routes": [
+    { "pattern": "app.tavoloqui.it", "custom_domain": true },
+    { "pattern": "*.tavoloqui.it/*", "zone_name": "tavoloqui.it" }
+  ],
   "workers_dev": true,
   "preview_urls": true,
   // Richieste di recensione: controllate ogni 15 minuti.
@@ -21,7 +26,9 @@
     "APP_ENV": "production",
     "SUPERADMIN_EMAIL": "demo@setadv.com",
     "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>",
-    "SITO_URL": "https://app.tavoloqui.it"
+    "SITO_URL": "https://app.tavoloqui.it",
+    // Indirizzi dei ristoranti: <indirizzo>.tavoloqui.it. Solo in produzione: le anteprime restano su workers.dev con ?r=.
+    "DOMINIO_BASE": "tavoloqui.it"
   },
   // Workers AI: traduzione automatica del menù nel pannello.
   "ai": { "binding": "AI" },
