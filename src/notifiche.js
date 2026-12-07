@@ -195,7 +195,13 @@ export async function inviaEmail(env, destinatario, oggetto, testo, { rispondiA 
       ...(emailValida(rispondi) ? { reply_to: rispondi } : {}),
     }),
   });
-  if (!r.ok) throw new Error(`Email non inviata (${r.status}): ${(await r.text()).slice(0, 160)}`);
+  if (!r.ok) {
+    // Il motivo di Resend (chiave non valida, mittente non verificato, limite…) va scritto qui in chiaro:
+    // nei log di Cloudflare l'errore rilanciato arriva spesso solo come stack, senza il messaggio.
+    const motivo = `Email non inviata (${r.status}): ${(await r.text()).slice(0, 300)}`;
+    console.error(`Resend: ${motivo} [mittente ${env.EMAIL_MITTENTE}, oggetto "${oggetto}"]`);
+    throw new Error(motivo);
+  }
 }
 
 async function inviaSms(env, numero, testo) {

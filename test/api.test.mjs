@@ -657,6 +657,10 @@ test("la traduzione automatica riempie le quattro lingue senza salvare", async (
 
   const soloInglese = await (await admin("/api/admin/menu/traduci", { method: "POST", body: { testi: { nome: "Tiramisù" }, lingue: ["en", "xx"] } })).json();
   assert.deepEqual(Object.keys(soloInglese.traduzioni), ["en"]);
+  // La descrizione del ristorante (Impostazioni) usa lo stesso servizio con il campo "testo", fino a 500 caratteri.
+  const descrizione = await (await admin("/api/admin/menu/traduci", { method: "POST", body: { testi: { testo: "Cucina di mare, vista porto" } } })).json();
+  assert.equal(descrizione.traduzioni.fr.testo, "[fr] Cucina di mare, vista porto");
+  assert.equal((await admin("/api/admin/menu/traduci", { method: "POST", body: { testi: { testo: "x".repeat(501) } } })).status, 400, "testo troppo lungo");
   assert.equal((await admin("/api/admin/menu/traduci", { method: "POST", body: { testi: { nome: "  " } } })).status, 400, "testo vuoto");
   assert.equal((await admin("/api/admin/menu/traduci", { method: "POST", body: { testi: { nome: "x".repeat(81) } } })).status, 400, "troppo lungo");
   assert.equal((await admin("/api/admin/menu/traduci", { method: "POST", body: { testi: { nome: "guasto" } } })).status, 502);

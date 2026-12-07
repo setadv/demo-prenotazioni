@@ -144,7 +144,7 @@ export async function creaLinkAccesso(env, utente, tipo, origine) {
       });
       inviata = true;
     } catch (e) {
-      console.error("Email di accesso non inviata", e);
+      console.error(`Email di accesso non inviata: ${e?.message ?? e}`);
     }
   }
   return { link, inviata };

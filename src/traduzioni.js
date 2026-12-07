@@ -3,7 +3,9 @@ import { ErroreRichiesta, json, leggiJson, testo } from "./util.js";
 
 /** Modello di traduzione di Workers AI (binding AI in wrangler.jsonc). */
 const MODELLO = "@cf/meta/m2m100-1.2b";
-const CAMPI = { nome: 80, descrizione: 300 };
+/** Campi traducibili e lunghezza massima: nome e descrizione dei piatti, testo libero del ristorante (la descrizione nelle impostazioni). */
+const CAMPI = { nome: 80, descrizione: 300, testo: 500 };
+const NOMI_CAMPI = { nome: "Il nome", descrizione: "La descrizione", testo: "Il testo" };
 
 async function traduciUno(env, frase, lingua) {
   // Nei test locali un server finto prende il posto di Workers AI, come per email e SMS.
@@ -21,7 +23,7 @@ async function traduciUno(env, frase, lingua) {
 }
 
 /**
- * Traduce dall'italiano nome e descrizione di un piatto o di una categoria nelle altre quattro lingue.
+ * Traduce dall'italiano nome e descrizione di un piatto o di una categoria, o la descrizione del ristorante, nelle altre quattro lingue.
  * Non salva nulla: il pannello riempie i campi e il gestore rilegge prima di salvare.
  */
 export async function traduciMenu(request, env) {
@@ -29,7 +31,7 @@ export async function traduciMenu(request, env) {
   const corpo = await leggiJson(request);
   const testi = {};
   for (const [campo, max] of Object.entries(CAMPI)) {
-    const t = testo(corpo.testi?.[campo], max, { campo: campo === "nome" ? "Il nome" : "La descrizione" });
+    const t = testo(corpo.testi?.[campo], max, { campo: NOMI_CAMPI[campo] });
     if (t) testi[campo] = t;
   }
   if (!Object.keys(testi).length) throw new ErroreRichiesta("Scrivi prima il testo in italiano.");
