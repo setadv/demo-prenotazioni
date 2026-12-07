@@ -36,7 +36,7 @@ function mostra(p) {
   $("sconto").textContent = t("sconto_valore", { n: p.sconto });
   $("riga-note").hidden = !p.note;
   $("note").textContent = p.note;
-  $("contatti").textContent = t("contatti", { indirizzo: p.ristorante.indirizzo, telefono: p.ristorante.telefono });
+  $("contatti").textContent = t(p.ristorante.telefono ? "contatti" : "contatti_senza_telefono", { indirizzo: p.ristorante.indirizzo, telefono: p.ristorante.telefono });
   $("fidelity").hidden = !p.fidelity;
   if (p.fidelity) {
     const mancano = Math.max(0, p.fidelity.soglia - p.fidelity.saldo);

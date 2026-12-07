@@ -244,6 +244,7 @@ test("le pagine si aprono con gli header di sicurezza", async () => {
 test("la scheda del ristorante espone orari e regole", async () => {
   const info = await (await chiama("/api/ristorante")).json();
   assert.equal(info.nome, "Osteria del Melograno");
+  assert.equal(info.demo, true, "solo la demo avvisa che i dati sono inventati");
   assert.equal(info.max_persone_online, 8);
   assert.ok(info.orari.some((o) => o.giorno === 2));
   assert.ok(!info.orari.some((o) => o.giorno === 1));
@@ -1152,6 +1153,7 @@ test("i dati dei ristoranti sono separati", async () => {
   // Prenotazione pubblica sul secondo ristorante, con lo stesso telefono di un cliente della demo.
   const info = await (await chiama("/api/ristorante?r=trattoria-due")).json();
   assert.equal(info.nome, "Trattoria Due");
+  assert.equal(info.demo, false, "un ristorante vero non mostra l'avviso della demo");
   assert.equal(info.moduli.gift, false);
   const r = await chiama("/api/prenotazioni?r=trattoria-due", {
     method: "POST",
