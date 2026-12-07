@@ -53,7 +53,7 @@ function visibile(nome) {
 }
 
 const STATI_ACCOUNT = {
-  prova_scaduta: "Il periodo di prova è finito: i clienti non possono più prenotare online. Puoi consultare i dati; per continuare contatta l'assistenza.",
+  prova_scaduta: "Il periodo di prova è finito: i clienti non possono più prenotare online. Puoi consultare i dati; per continuare attiva l'abbonamento dalla pagina Account.",
   sospeso: "L'account è sospeso: i clienti non possono prenotare online e il pannello è in sola consultazione.",
   disattivato: "L'account è disattivato.",
 };

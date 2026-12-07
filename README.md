@@ -196,11 +196,34 @@ I piatti ordinabili sono quelli del menù con prezzo e la spunta "Ordinabile da 
 
 ## Pagamenti online (Stripe)
 
-Facoltativi: senza Stripe le gift card si vendono al banco e gli ordini si pagano al ritiro o alla consegna. Per attivarli:
+Facoltativi: senza Stripe le gift card si vendono al banco e gli ordini si pagano al ritiro o alla consegna.
 
-1. Nella dashboard Stripe crea un endpoint webhook verso `https://<dominio>/api/stripe/webhook` con gli eventi `checkout.session.completed` e `checkout.session.expired`.
-2. Imposta i secret `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` (il "signing secret" dell'endpoint).
+**Stripe Connect (consigliato).** Ogni ristorante collega il proprio account Stripe dal pannello (Account → "Collega Stripe"): la piattaforma crea un account collegato (Accounts v2, dashboard Express, commissioni Stripe addebitate al ristorante, saldi negativi a carico di Stripe) e il titolare completa i dati sulla pagina di Stripe. I clienti pagano direttamente il ristorante (addebiti diretti con l'header `Stripe-Account`). Per attivarlo sulla piattaforma:
 
-Non ci sono commissioni di piattaforma; restano le commissioni di Stripe sui pagamenti con carta. I rimborsi si fanno dalla dashboard di Stripe.
+1. Nel Dashboard Stripe attiva Connect e il profilo della piattaforma; attiva anche Radar.
+2. Crea un endpoint webhook verso `https://<dominio>/api/stripe/webhook` che ascolta gli eventi **degli account collegati**: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `account.updated`.
+3. Imposta i secret `STRIPE_PIATTAFORMA_KEY` (chiave segreta della piattaforma) e `STRIPE_PIATTAFORMA_WEBHOOK_SECRET` (signing secret di quell'endpoint).
+
+I pagamenti si attivano quando Stripe rende attiva la capability `card_payments` dell'account (lo stato si rilegge a ogni apertura della pagina Account e con `account.updated`). Il pagamento viene accettato solo se l'importo coincide con quello dell'ordine o della gift card. Tutte le chiamate usano la versione API `2026-11-18.endive` e una chiave di idempotenza.
+
+**Chiavi proprie del ristorante (sistema precedente).** Restano valide finché un ristorante non ha attivato Connect: secret `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` del ristorante (o dell'app per il ristorante predefinito), con webhook verso `/api/stripe/webhook/<id>`.
+
+Non ci sono commissioni di piattaforma; restano le commissioni di Stripe sui pagamenti con carta. I rimborsi si fanno dalla dashboard di Stripe del ristorante.
+
+## Abbonamenti dei ristoranti (Stripe Billing)
+
+Il ristorante paga TavoloQui dalla pagina Account → "Attiva l'abbonamento": sceglie piano (Base, Pro, Completo) e pagamento mensile o annuale (10 mensilità) e inserisce la carta su Stripe Checkout. Si paga l'account della piattaforma, non quello collegato del ristorante. Se il ristorante è in prova, il primo addebito parte alla fine della prova (Stripe accetta una prova solo se mancano almeno 2 giorni). Con "Gestisci abbonamento" si apre il portale clienti di Stripe: carta, cambio piano, storico dei pagamenti e disdetta a fine periodo.
+
+- **Prezzi**: quelli di `PIANI` in `src/predefiniti.js`. Sono finali, senza IVA, perché SetADV è in regime forfettario; Stripe Tax non si usa. I prezzi Stripe si creano da soli al primo uso, con `lookup_key` `tavoloqui_<piano>_<mese|anno>`. Se un importo cambia, se ne crea uno nuovo e chi è già abbonato resta al prezzo vecchio. Anche la configurazione del portale si crea e si aggiorna da sola.
+- **Stato**: il webhook rilegge l'abbonamento da Stripe e aggiorna `stato`, `piano`, `moduli`, `prova_fino`, `pagato_fino` e `prezzo_mensile` (per l'annuale, un dodicesimo).
+  - In prova resta "prova"; attivo diventa "attivo", con il pagamento fino alla fine del periodo.
+  - Con un pagamento non riuscito non cambia nulla: Stripe riprova e la scadenza passata si vede nella piattaforma.
+  - Un abbonamento terminato sospende il ristorante con un motivo che rimanda alla pagina Account, da cui si può riattivare.
+  - Una sospensione decisa dalla piattaforma per altri motivi e un account disattivato non vengono toccati.
+- **Fatture**: Stripe incassa e basta. La fattura elettronica (SDI) la emette SetADV con Fatture in Cloud, con i dati di fatturazione della scheda del ristorante. Le ricevute di Stripe non sono fatture.
+- **Webhook**: stesso indirizzo `https://<dominio>/api/stripe/webhook`, con gli eventi **del proprio account**: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Se nel Dashboard è un endpoint separato da quello degli account collegati, il suo signing secret va in `STRIPE_ABBONAMENTI_WEBHOOK_SECRET`.
+- **Dashboard Stripe**: in Billing imposta i tentativi sui pagamenti non riusciti e cosa fare alla fine (consigliato: annullare l'abbonamento). Disattiva le email di Stripe con le "fatture", per non confonderle con quelle di Fatture in Cloud; lascia invece le ricevute.
+
+Il Super Admin vede nella scheda del ristorante lo stato dell'abbonamento Stripe e può ancora correggere a mano le date.
 
 Modelli WhatsApp aggiuntivi (facoltativi): `WHATSAPP_MODELLO_SONDAGGIO`, `WHATSAPP_MODELLO_PREMIO`, `WHATSAPP_MODELLO_ORDINE`, `WHATSAPP_MODELLO_GIFT`. I testi da far approvare, con i parametri numerati, sono in Impostazioni, sezione WhatsApp.

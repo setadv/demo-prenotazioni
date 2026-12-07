@@ -8,6 +8,16 @@ const STATI = {
   sospeso: "Sospeso",
   disattivato: "Disattivato",
 };
+const STATI_STRIPE = {
+  trialing: "In prova, carta inserita",
+  active: "Attivo",
+  past_due: "Pagamento non riuscito",
+  unpaid: "Non pagato",
+  canceled: "Terminato",
+  incomplete: "Da completare",
+  incomplete_expired: "Mai attivato",
+  paused: "In pausa",
+};
 const FILTRI = { "": "Tutti", attivo: "Attivi", prova: "In prova", prova_scaduta: "Prova scaduta", da_pagare: "Da pagare", sospeso: "Sospesi", disattivato: "Disattivati" };
 const AZIONI = {
   ristorante_creato: "Ristorante creato",
@@ -698,6 +708,12 @@ async function vistaRistorante(c, id) {
         riga("Cliente dal", giorno(r.creato_il.slice(0, 10))),
         r.stato === "prova" ? riga("Fine prova", giorno(r.prova_fino)) : null,
         riga("Pagato fino al", r.pagato_fino ? giorno(r.pagato_fino) : "–"),
+        riga(
+          "Abbonamento Stripe",
+          r.abbonamento_stato
+            ? `${STATI_STRIPE[r.abbonamento_stato] ?? r.abbonamento_stato}${r.abbonamento_ciclo ? `, ${r.abbonamento_ciclo === "anno" ? "annuale" : "mensile"}` : ""} · ${r.stripe_cliente_id}`
+            : "Nessuno (pagamenti gestiti a mano)",
+        ),
       ),
       h("div", { class: "pulsanti-testata" }, pulsantiStato),
     ),
