@@ -173,6 +173,10 @@ test("le pagine si aprono con gli header di sicurezza", async () => {
     ["/regalo", "regalo\\.js"],
     ["/buono", "buono\\.js"],
     ["/sondaggio", "sondaggio\\.js"],
+    ["/termini", "Condizioni del servizio"],
+    ["/privacy", "Informativa privacy"],
+    ["/accordo-trattamento", "art\\. 28 GDPR"],
+    ["/privacy-clienti", "privacy-clienti\\.js"],
   ]) {
     const r = await chiama(percorso);
     assert.equal(r.status, 200, percorso);
@@ -1226,6 +1230,7 @@ test("un ristorante si iscrive da solo e parte in prova", async () => {
   const info = await (await chiama("/api/registrati")).json();
   assert.equal(info.aperte, true);
   assert.equal(info.giorni_prova, 14);
+  assert.deepEqual([info.termini, info.privacy, info.accordo], ["/termini", "/privacy", "/accordo-trattamento"], "il consenso rimanda alle pagine legali");
   assert.equal(info.piani.pro.prezzo, undefined, "la pagina di iscrizione non mostra i prezzi");
   assert.ok(info.piani.pro.moduli.length);
   const dati = { nome_locale: "Osteria Nuova", nome: "Lucia Neri", email: "Lucia@Nuova.it", telefono: "333 1234567", password: "password-di-lucia", piano: "pro", consenso: true };

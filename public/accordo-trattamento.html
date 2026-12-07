@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="it" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accordo sul trattamento dei dati · tavoloqui</title>
+  <link rel="stylesheet" href="/stile.css">
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/tavoloqui.css">
+  <link rel="stylesheet" href="/legale.css">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml">
+</head>
+<body class="gestore">
+<main class="legale">
+  <a href="/"><img class="marchio" src="/marchio/logo.svg" alt="tavoloqui" width="170" height="38"></a>
+  <h1>Accordo sul trattamento dei dati</h1>
+  <p class="aggiornato">Nomina a responsabile del trattamento ai sensi dell'art. 28 GDPR · Ultimo aggiornamento: <span data-dato="aggiornamento"></span></p>
+  <p>Questo accordo fa parte delle <a href="/termini">Condizioni del servizio</a> e si accetta con l'iscrizione. Regola il trattamento dei dati personali che il ristorante (“Titolare”) affida a <span data-dato="ragione_sociale"></span> (“Responsabile”) usando tavoloqui.</p>
+
+  <h2>1. Oggetto e durata</h2>
+  <p>Il Titolare nomina il Responsabile per trattare, per suo conto, i dati personali necessari a fornire il servizio tavoloqui, per tutta la durata dell'abbonamento e fino alla cancellazione dei dati prevista al punto 9.</p>
+
+  <h2>2. Dati e interessati</h2>
+  <table>
+    <thead><tr><th>Interessati</th><th>Dati</th></tr></thead>
+    <tbody>
+      <tr><td>Clienti del ristorante</td><td>Nome, telefono, email, lingua, data, ora e numero di persone delle prenotazioni, note e richieste (che possono riguardare intolleranze e allergie), ordini e indirizzi di consegna, gift card, punti fedeltà, risposte ai sondaggi, compleanno ed etichette se inseriti, consensi alle comunicazioni promozionali con la data, messaggi WhatsApp</td></tr>
+      <tr><td>Collaboratori del ristorante</td><td>Nome, email, ruolo, registro delle operazioni</td></tr>
+    </tbody>
+  </table>
+  <p>Le note sulle allergie e intolleranze possono rientrare nei dati relativi alla salute (art. 9 GDPR): il Titolare le raccoglie solo per servire il cliente in sicurezza e il Responsabile le tratta solo per mostrarle al ristorante.</p>
+
+  <h2>3. Finalità</h2>
+  <p>Gestire prenotazioni, ordini, menù, comunicazioni ai clienti (conferme, promemoria, richieste di recensione, promozioni consentite), raccolta punti, gift card e sondaggi, secondo le impostazioni scelte dal Titolare. Il Responsabile non usa i dati per fini propri.</p>
+
+  <h2>4. Obblighi del Responsabile</h2>
+  <ul>
+    <li>Tratta i dati solo su istruzioni documentate del Titolare: queste condizioni e le impostazioni del pannello costituiscono le istruzioni.</li>
+    <li>Fa trattare i dati solo a persone autorizzate e tenute alla riservatezza.</li>
+    <li>Adotta le misure di sicurezza del punto 6.</li>
+    <li>Aiuta il Titolare a rispondere alle richieste degli interessati (accesso, rettifica, cancellazione, portabilità, opposizione), anche con le funzioni del pannello.</li>
+    <li>Aiuta il Titolare negli adempimenti degli artt. 32–36 GDPR, nei limiti delle informazioni di cui dispone.</li>
+    <li>Mette a disposizione le informazioni necessarie a dimostrare il rispetto di questo accordo e consente verifiche ragionevoli, con preavviso di almeno 30 giorni e a spese del Titolare.</li>
+    <li>Avvisa il Titolare se ritiene che un'istruzione violi la normativa.</li>
+  </ul>
+
+  <h2>5. Sub-responsabili</h2>
+  <p>Il Titolare autorizza in via generale il Responsabile a servirsi dei seguenti sub-responsabili, vincolati a obblighi di protezione dei dati equivalenti a quelli di questo accordo:</p>
+  <table>
+    <thead><tr><th>Fornitore</th><th>Attività</th><th>Luogo e garanzie</th></tr></thead>
+    <tbody>
+      <tr><td>Cloudflare, Inc.</td><td>Hosting dell'applicazione e del database, rete</td><td>UE e USA · Data Privacy Framework e Clausole contrattuali standard</td></tr>
+      <tr><td>Resend (Plus Five Five, Inc.)</td><td>Invio delle email</td><td>Invio da Dublino (UE) · società USA, Clausole contrattuali standard</td></tr>
+      <tr><td>Twilio Inc.</td><td>Invio degli SMS, se attivato</td><td>USA · Data Privacy Framework e Clausole contrattuali standard</td></tr>
+      <tr><td>Meta Platforms Ireland Ltd.</td><td>Messaggi WhatsApp Business, se attivati dal Titolare</td><td>UE e USA · Clausole contrattuali standard</td></tr>
+      <tr><td>Stripe Payments Europe Ltd.</td><td>Pagamenti online, se attivati, sul conto Stripe del Titolare</td><td>Irlanda (UE)</td></tr>
+    </tbody>
+  </table>
+  <p>Il Responsabile comunica al Titolare, via email o nel pannello, l'aggiunta o la sostituzione di un sub-responsabile almeno 15 giorni prima. Il Titolare può opporsi per motivi legati alla protezione dei dati e, se non si trova una soluzione, recedere dal servizio.</p>
+
+  <h2>6. Misure di sicurezza</h2>
+  <ul>
+    <li>Connessioni cifrate (HTTPS) e dati conservati presso fornitori con certificazioni di sicurezza riconosciute.</li>
+    <li>Dati di ogni ristorante separati logicamente: ogni operazione è limitata al ristorante dell'utente collegato.</li>
+    <li>Password conservate solo in forma cifrata non reversibile (PBKDF2), accessi con ruoli (titolare, staff, sola lettura), limiti ai tentativi di accesso.</li>
+    <li>Chiavi dei servizi collegati cifrate nel database (AES-GCM).</li>
+    <li>Registro delle operazioni e degli accessi di assistenza.</li>
+    <li>Copie di ripristino del database gestite dal fornitore di hosting.</li>
+  </ul>
+
+  <h2>7. Violazioni dei dati</h2>
+  <p>Il Responsabile informa il Titolare senza ingiustificato ritardo, e comunque entro 48 ore da quando ne viene a conoscenza, di ogni violazione dei dati personali, con le informazioni disponibili per permettergli di valutare la notifica al Garante e agli interessati.</p>
+
+  <h2>8. Compiti del Titolare</h2>
+  <p>Il Titolare informa i propri clienti sul trattamento (può usare l'<a href="/privacy-clienti">informativa per i clienti</a> che la piattaforma collega ai moduli), raccoglie i consensi necessari, in particolare per le comunicazioni promozionali, e inserisce solo dati pertinenti.</p>
+
+  <h2>9. Fine del trattamento</h2>
+  <p>Alla chiusura dell'account il Titolare può chiedere, entro 30 giorni, una copia completa dei dati in formato leggibile (JSON o CSV). Trascorso questo termine il Responsabile cancella i dati, salvo quelli che la legge lo obbliga a conservare. Le copie di ripristino vengono sovrascritte nei cicli ordinari del fornitore.</p>
+
+  <h2>10. Contatti</h2>
+  <p>Per ogni comunicazione relativa a questo accordo: <span data-dato="email"></span> · PEC <span data-dato="pec"></span>.</p>
+
+  <footer>
+    Vedi anche: <a href="/termini">Condizioni del servizio</a> · <a href="/privacy">Informativa privacy</a>
+  </footer>
+</main>
+<script src="/legale.js" type="module"></script>
+</body>
+</html>
