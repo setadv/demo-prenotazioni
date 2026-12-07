@@ -146,6 +146,84 @@ export async function vistaImpostazioni(contenitore) {
     return riga;
   }
 
+  /**
+   * Compilazione rapida: giorni di apertura, solo pranzo / solo cena / entrambi e gli orari una volta sola.
+   * Genera le righe qui sotto, che restano modificabili per le eccezioni (es. domenica solo pranzo).
+   * I campi non hanno name: il salvataggio legge solo le righe.
+   */
+  function compilazioneRapida() {
+    const esistenti = conf.orari;
+    const primo = (re) => esistenti.find((o) => re.test(o.servizio));
+    const pranzo0 = primo(/pranzo/i) ?? { inizio: "12:30", fine: "14:00" };
+    const cena0 = primo(/cena/i) ?? { inizio: "19:30", fine: "22:00" };
+    const haPranzo = esistenti.some((o) => /pranzo/i.test(o.servizio));
+    const haCena = esistenti.some((o) => /cena/i.test(o.servizio));
+    const aperti = new Set(esistenti.map((o) => o.giorno));
+
+    const giorni = ORDINE_GIORNI.map((g) => {
+      const casella = h("input", { type: "checkbox", value: g, checked: esistenti.length ? aperti.has(g) : g !== 1 });
+      return { g, casella, etichetta: h("label", { class: "spunta" }, casella, GIORNI[g].slice(0, 3)) };
+    });
+    const scelta = h(
+      "select",
+      { "aria-label": "Servizi" },
+      [["entrambi", "Pranzo e cena"], ["pranzo", "Solo pranzo"], ["cena", "Solo cena"]].map(([v, t]) =>
+        h("option", { value: v, selected: v === (haPranzo && !haCena ? "pranzo" : haCena && !haPranzo ? "cena" : "entrambi") }, t),
+      ),
+    );
+    const ora = (valore, etichetta) => h("input", { type: "time", step: 900, value: valore, "aria-label": etichetta });
+    const pDa = ora(pranzo0.inizio, "Pranzo, primo orario");
+    const pA = ora(pranzo0.fine, "Pranzo, ultimo orario");
+    const cDa = ora(cena0.inizio, "Cena, primo orario");
+    const cA = ora(cena0.fine, "Cena, ultimo orario");
+    const bloccoPranzo = h("div", { class: "fascia-rapida" }, h("strong", {}, "Pranzo"), h("label", {}, "dalle", pDa), h("label", {}, "alle", pA));
+    const bloccoCena = h("div", { class: "fascia-rapida" }, h("strong", {}, "Cena"), h("label", {}, "dalle", cDa), h("label", {}, "alle", cA));
+    const stato = h("span", { class: "aiuto", role: "status" });
+    const aggiorna = () => {
+      bloccoPranzo.hidden = scelta.value === "cena";
+      bloccoCena.hidden = scelta.value === "pranzo";
+    };
+    scelta.addEventListener("change", aggiorna);
+    aggiorna();
+
+    const applica = () => {
+      const scelti = giorni.filter((x) => x.casella.checked).map((x) => x.g);
+      const fasce = [];
+      if (scelta.value !== "cena") fasce.push({ servizio: "Pranzo", inizio: pDa.value, fine: pA.value });
+      if (scelta.value !== "pranzo") fasce.push({ servizio: "Cena", inizio: cDa.value, fine: cA.value });
+      if (fasce.some((f) => !f.inizio || !f.fine || f.fine < f.inizio)) {
+        stato.textContent = "Controlla gli orari: l'ultimo deve venire dopo il primo.";
+        return;
+      }
+      if (!scelti.length) {
+        stato.textContent = "Scegli almeno un giorno di apertura.";
+        return;
+      }
+      orari.replaceChildren(...scelti.flatMap((g) => fasce.map((f) => rigaOrario({ giorno: g, ...f }))));
+      const chiusi = ORDINE_GIORNI.filter((g) => !scelti.includes(g));
+      giorniChiusi.textContent = chiusi.length ? `Giorni di chiusura settimanale: ${chiusi.map((g) => GIORNI[g].toLowerCase()).join(", ")}.` : "Aperto tutti i giorni.";
+      segna();
+      stato.textContent = `Fatto: ${orari.children.length} servizi qui sotto. Correggi i giorni particolari, poi premi Salva le impostazioni.`;
+    };
+
+    return h(
+      "div",
+      { class: "compilazione-rapida" },
+      h("h3", {}, "Compila in un colpo"),
+      h("fieldset", { class: "giorni-promo" }, h("legend", { class: "piccola" }, "Giorni di apertura"), giorni.map((x) => x.etichetta)),
+      h("label", { class: "scelta-servizi" }, "Servizi", scelta),
+      bloccoPranzo,
+      bloccoCena,
+      h(
+        "div",
+        { class: "riga-traduci" },
+        h("button", { type: "button", class: "secondario compatta", onclick: applica }, "Applica a tutti i giorni scelti"),
+        stato,
+      ),
+      h("p", { class: "aiuto" }, "Sostituisce i servizi qui sotto. Le eccezioni (per esempio la domenica solo a pranzo) le sistemi poi riga per riga."),
+    );
+  }
+
   function rigaChiusura(c = { data: oggiRoma(), motivo: "" }) {
     const riga = h(
       "div",
@@ -243,6 +321,7 @@ export async function vistaImpostazioni(contenitore) {
         { class: "blocco" },
         h("h2", {}, "Orari dei servizi"),
         h("p", { class: "legenda" }, "Per ogni giorno indica il primo e l'ultimo orario in cui si può prenotare. Un giorno senza servizi è un giorno di chiusura."),
+        compilazioneRapida(),
         giorniChiusi,
         orari,
         h("button", { type: "button", class: "secondario", onclick: () => { orari.append(rigaOrario()); segna(); } }, "Aggiungi un servizio"),
