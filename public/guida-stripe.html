@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="it" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guida: collegare Stripe · tavoloqui</title>
+  <link rel="stylesheet" href="/stile.css">
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/tavoloqui.css">
+  <link rel="stylesheet" href="/legale.css">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml">
+</head>
+<body class="gestore">
+<main class="legale">
+  <a href="/"><img class="marchio" src="/marchio/logo.svg" alt="tavoloqui" width="170" height="38"></a>
+  <h1>Collegare Stripe: incassare online ordini e gift card</h1>
+  <p class="aggiornato">Tempo necessario: circa 10 minuti, più la verifica dei dati da parte di Stripe (di solito pochi minuti, a volte qualche giorno).</p>
+
+  <p><strong>A cosa serve.</strong> Collegando Stripe, i clienti possono pagare con carta (e con gli altri metodi che Stripe attiva per te) gli ordini da asporto e consegna e le gift card comprate online. I soldi arrivano <strong>direttamente sul conto del ristorante</strong>: tavoloqui non li tocca e non trattiene nessuna commissione. Le commissioni di Stripe sono a carico del ristorante, secondo le <a href="https://stripe.com/it/pricing" target="_blank" rel="noopener">tariffe di Stripe</a>.</p>
+
+  <nav class="indice" aria-label="Passaggi">
+    <a href="#prima">Prima di iniziare</a>
+    <a href="#passo1">1. Avvia il collegamento</a>
+    <a href="#passo2">2. Compila i dati su Stripe</a>
+    <a href="#passo3">3. Torna su tavoloqui</a>
+    <a href="#passo4">4. Attiva il pagamento online</a>
+    <a href="#passo5">5. Prova finale</a>
+    <a href="#dopo">Incassi, accrediti e rimborsi</a>
+  </nav>
+
+  <h2 id="prima">Prima di iniziare</h2>
+  <ul>
+    <li>Il collegamento lo fa il <strong>titolare</strong> del ristorante: la scheda “Pagamenti online” compare solo a lui, nella pagina <strong>Account</strong> del pannello.</li>
+    <li><strong>Dati dell'attività:</strong> ragione sociale o nome della ditta, partita IVA, indirizzo della sede, sito o pagina del ristorante (va bene la tua pagina tavoloqui).</li>
+    <li><strong>Dati del titolare o legale rappresentante:</strong> nome, data di nascita, indirizzo di residenza, codice fiscale. Stripe può chiedere la foto di un <strong>documento d'identità</strong>.</li>
+    <li><strong>IBAN</strong> del conto intestato all'attività, dove arriveranno gli accrediti.</li>
+    <li>Un <strong>cellulare</strong> per ricevere il codice di verifica via SMS.</li>
+  </ul>
+  <p>Hai già un account Stripe? Durante il collegamento puoi usare la stessa email: Stripe crea comunque un account dedicato ai pagamenti di tavoloqui.</p>
+
+  <h2 id="passo1">1. Avvia il collegamento</h2>
+  <ol>
+    <li>Entra nel pannello su <a href="/admin#account">app.tavoloqui.it/admin</a> e apri <strong>Account</strong>.</li>
+    <li>Nella scheda <strong>Pagamenti online (Stripe)</strong> premi <strong>Collega Stripe</strong>. Si apre una pagina sicura di Stripe.</li>
+  </ol>
+
+  <h2 id="passo2">2. Compila i dati su Stripe</h2>
+  <ol>
+    <li>Inserisci la tua <strong>email</strong> e il <strong>cellulare</strong>, poi il codice che ricevi via SMS.</li>
+    <li>Scegli il <strong>tipo di attività</strong>: ditta individuale, società (srl, snc, sas…) e così via, come risulta in visura.</li>
+    <li>Compila i <strong>dati dell'attività</strong> e quelli del <strong>titolare</strong>. Se è una società, Stripe chiede anche chi possiede più del 25% e chi la amministra.</li>
+    <li>Come settore scegli <strong>ristoranti</strong> (o la voce più simile).</li>
+    <li>Inserisci l'<strong>IBAN</strong> per gli accrediti.</li>
+    <li>Controlla il riepilogo e premi <strong>Invia</strong>.</li>
+  </ol>
+  <p>Puoi interrompere in qualsiasi momento: i dati restano salvati e riprendi dal pannello con <strong>Completa i dati su Stripe</strong>.</p>
+
+  <h2 id="passo3">3. Torna su tavoloqui</h2>
+  <p>Finita la procedura, Stripe ti riporta alla pagina Account. La scheda mostra lo stato:</p>
+  <ul>
+    <li><strong>Pagamenti con carta ✓ Attivi</strong> e <strong>Accrediti sul conto ✓ Attivi</strong>: hai finito.</li>
+    <li><strong>Non ancora attivi</strong>: Stripe sta verificando i dati. Ricarica la pagina più tardi; se arriva un'email di Stripe che chiede altre informazioni, seguila.</li>
+    <li><strong>Da completare</strong>: mancano informazioni. Premi <strong>Completa i dati su Stripe</strong> e inserisci quelle richieste.</li>
+  </ul>
+
+  <h2 id="passo4">4. Attiva il pagamento online</h2>
+  <ol>
+    <li>Ordini da asporto e consegna: il pagamento online con carta si attiva da solo. In <strong>Ordini › Impostazioni di asporto e consegna</strong> scegli se lasciare anche il <strong>pagamento al ritiro o alla consegna</strong>.</li>
+    <li>Gift card: in <strong>Fidelity e gift card</strong> trovi la pagina pubblica dove i clienti le comprano online con carta.</li>
+  </ol>
+
+  <h2 id="passo5">5. Prova finale</h2>
+  <ol>
+    <li>Dalla tua pagina ordini fai un ordine di pochi euro e paga online con la tua carta.</li>
+    <li>Nel pannello l'ordine deve risultare <strong>Pagato online</strong>.</li>
+    <li>Annulla l'ordine e fai il rimborso dalla dashboard di Stripe (vedi sotto).</li>
+  </ol>
+
+  <h2 id="dopo">Incassi, accrediti e rimborsi</h2>
+  <ul>
+    <li><strong>Dashboard Stripe:</strong> dalla pagina Account premi <strong>Apri la dashboard Stripe</strong> per vedere pagamenti, accrediti e documenti fiscali di Stripe.</li>
+    <li><strong>Accrediti:</strong> Stripe versa gli incassi sull'IBAN in automatico, al netto delle sue commissioni. Il primo accredito arriva di solito dopo circa una settimana, i successivi dopo pochi giorni lavorativi.</li>
+    <li><strong>Rimborsi:</strong> se annulli un ordine già pagato online, il pannello te lo ricorda; il rimborso si fa dalla dashboard Stripe, aprendo il pagamento e premendo <strong>Rimborsa</strong>. Di norma Stripe non restituisce la commissione del pagamento rimborsato.</li>
+    <li><strong>Contestazioni:</strong> se un cliente contesta un addebito con la sua banca, Stripe ti avvisa via email e dalla dashboard puoi inviare le prove (ricevuta, conferma dell'ordine).</li>
+    <li><strong>Fatture e scontrini:</strong> la ricevuta di Stripe non sostituisce i tuoi obblighi fiscali: continua a emettere scontrino o fattura come fai per gli altri pagamenti.</li>
+  </ul>
+
+  <h2>Problemi frequenti</h2>
+  <ul>
+    <li><strong>Non vedo la scheda “Pagamenti online”:</strong> non sei entrato come titolare, oppure il tuo piano non comprende gli ordini online.</li>
+    <li><strong>Il link di Stripe è scaduto:</strong> torna in Account e premi di nuovo il pulsante, ne viene creato uno nuovo.</li>
+    <li><strong>Stripe ha rifiutato un documento:</strong> rifai la foto con buona luce, tutto il documento visibile e non scaduto.</li>
+  </ul>
+  <p>Per qualsiasi dubbio scrivi a <span data-dato="email"></span>.</p>
+
+  <footer>
+    Torna al <a href="/admin#account">pannello del ristorante</a>
+  </footer>
+</main>
+<script src="/legale.js" type="module"></script>
+</body>
+</html>

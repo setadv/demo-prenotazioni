@@ -25,6 +25,8 @@
   "vars": {
     "APP_ENV": "production",
     "SUPERADMIN_EMAIL": "demo@setadv.com",
+    // Casella che riceve le risposte alle email della piattaforma (benvenuto, inviti, password).
+    "EMAIL_RISPONDI_A": "assistenza@tavoloqui.it",
     "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>",
     "SITO_URL": "https://app.tavoloqui.it",
     // Indirizzi dei ristoranti: <indirizzo>.tavoloqui.it. Solo in produzione: le anteprime restano su workers.dev con ?r=.
@@ -42,7 +44,7 @@
   ],
   "previews": {
     // Le variabili scritte qui sostituiscono a ogni build quelle in chiaro del pannello (i secret restano).
-    "vars": { "APP_ENV": "preview", "SUPERADMIN_EMAIL": "demo@setadv.com", "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>" },
+    "vars": { "APP_ENV": "preview", "SUPERADMIN_EMAIL": "demo@setadv.com", "EMAIL_RISPONDI_A": "assistenza@tavoloqui.it", "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>" },
     "ai": { "binding": "AI" },
     "d1_databases": [
       {

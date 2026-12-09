@@ -175,7 +175,7 @@ before(async () => {
       "--var", "STRIPE_SECRET_KEY:sk_test_finta", "--var", `STRIPE_WEBHOOK_SECRET:${SEGRETO_STRIPE}`,
       "--var", `STRIPE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/stripe`,
       "--var", "STRIPE_PIATTAFORMA_KEY:sk_test_piattaforma", "--var", `STRIPE_PIATTAFORMA_WEBHOOK_SECRET:${SEGRETO_PIATTAFORMA}`,
-      "--var", "SUPERADMIN_EMAIL:super@esempio.it",
+      "--var", "SUPERADMIN_EMAIL:super@esempio.it", "--var", "EMAIL_RISPONDI_A:super@esempio.it",
       "--var", `TRADUZIONE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/traduci`,
     ],
     { stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } },
