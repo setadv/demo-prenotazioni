@@ -52,3 +52,6 @@ h1, h2, h3, legend { font-family: "Fraunces", Georgia, serif; font-weight: 600; 
 
 /* Testi chiari sulla colonna verde dell'iscrizione */
 .insegna-testo p + p, .insegna .avviso, .insegna .sottotitolo { color: #cfe6da; }
+
+/* Asterisco dei campi obbligatori nei moduli. */
+.obbligatorio { color: var(--seme); font-weight: 700; }
