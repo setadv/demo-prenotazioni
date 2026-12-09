@@ -140,7 +140,7 @@ Tutte le email partono da un solo indirizzo della piattaforma, sul sottodominio 
 3. **Worker › Settings › Variables and Secrets:**
    - `RESEND_API_KEY`: la chiave Resend, come segreto (mai nel codice). Va messa in tre posti: **Produzione** (serve al merge in `main`; senza la chiave le email restano "da inviare", senza errori), **Base delle anteprime** e in ogni **anteprima già esistente**. La Base vale solo per le anteprime create dopo: un'anteprima come `prenotazioni-v2` ha segreti propri, da impostare con il selettore in alto del Worker › `prenotazioni-v2` › Impostazioni. In Resend › API Keys tieni solo la chiave in uso;
    - `EMAIL_MITTENTE` è già in `wrangler.jsonc` (`tavoloqui <notifiche@mail.tavoloqui.it>`): non va messo nel pannello come variabile, perché a ogni build le `vars` del file sostituiscono quelle in chiaro del pannello;
-   - `EMAIL_RISPONDI_A` (facoltativo, da aggiungere alle `vars` di `wrangler.jsonc` per lo stesso motivo): casella che riceve le risposte alle email della piattaforma, per esempio `info@tavoloqui.it`. Se manca si usa `SUPERADMIN_EMAIL`.
+   - `EMAIL_RISPONDI_A` (facoltativo, da aggiungere alle `vars` di `wrangler.jsonc` per lo stesso motivo): casella che riceve le risposte alle email della piattaforma, per esempio `assistenza@tavoloqui.it`. Se manca si usa `SUPERADMIN_EMAIL`.
 
 Chi le riceve e a chi risponde:
 
