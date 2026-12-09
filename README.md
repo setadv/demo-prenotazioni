@@ -55,7 +55,7 @@ Impostali sia per Produzione sia per Previews Base:
 
 - `ADMIN_PASSWORD`: password dell'area riservata.
 - `SESSION_SECRET`: stringa casuale di almeno 32 caratteri. Usa un valore diverso per Preview e produzione.
-- `SUPERADMIN_EMAIL`: la tua email, per entrare in `/piattaforma`.
+- `SUPERADMIN_EMAIL`: la tua email, solo per entrare in `/piattaforma` (non riceve email: avvisi e risposte vanno a `EMAIL_RISPONDI_A`).
 
 ## Piattaforma con più ristoranti
 
@@ -73,7 +73,7 @@ Una sola app e un solo database: ogni riga porta l'id del ristorante (`ristorant
 
 **Integrazioni per ristorante.** Le chiavi Stripe e WhatsApp di ogni ristorante si inseriscono nella sua scheda e si salvano cifrate (AES-GCM, chiave da `CHIAVE_CIFRATURA` o da `SESSION_SECRET`). I secret dell'app valgono solo per il ristorante predefinito. Webhook per ristorante: `/api/stripe/webhook/<id>` e `/api/whatsapp/webhook/<indirizzo>`, mostrati nella scheda.
 
-**Iscrizione dal sito.** `/registrati`: il ristorante sceglie il piano, crea l'account e entra subito nel pannello, in prova per 14 giorni con tutte le funzioni del piano. Riceve un'email di benvenuto; tu ricevi un avviso su `SUPERADMIN_EMAIL` e lo trovi nel registro. Massimo 3 iscrizioni l'ora dalla stessa connessione e un campo trappola contro i programmi automatici. A fine prova il ristorante resta in sola consultazione finché non lo attivi tu.
+**Iscrizione dal sito.** `/registrati`: il ristorante sceglie il piano, crea l'account e entra subito nel pannello, in prova per 14 giorni con tutte le funzioni del piano. Riceve un'email di benvenuto; l'assistenza riceve un avviso su `EMAIL_RISPONDI_A` e lo trovi nel registro. Massimo 3 iscrizioni l'ora dalla stessa connessione e un campo trappola contro i programmi automatici. A fine prova il ristorante resta in sola consultazione finché non lo attivi tu.
 
 Variabili aggiuntive (facoltative):
 
@@ -81,7 +81,7 @@ Variabili aggiuntive (facoltative):
 - `GIORNI_PROVA`: durata della prova per chi si iscrive (di base 30).
 - `LINK_TERMINI`, `LINK_PRIVACY`: indirizzi delle condizioni del servizio e dell'informativa, mostrati nella casella del consenso.
 
-- `SUPERADMIN_EMAIL`: email per il primo accesso a `/piattaforma`.
+- `SUPERADMIN_EMAIL`: email per il primo accesso a `/piattaforma`. Se perdi `ADMIN_PASSWORD`, «Password dimenticata» con questa email crea un account amministratore e manda il link per sceglierne una nuova.
 - `DOMINIO_BASE`: in produzione `tavoloqui.it` (vedi "Sottodomini dei ristoranti"). Serve un record DNS jolly con proxy e una route del Worker `*.<dominio>/*`. Senza, gli indirizzi sono `/?r=indirizzo`.
 - `RISTORANTE_PREDEFINITO`: indirizzo del ristorante mostrato senza sottodominio né `?r=` (di base la demo).
 - `CHIAVE_CIFRATURA`: chiave per cifrare le integrazioni. Se la imposti dopo aver salvato delle chiavi, vanno reinserite.
@@ -140,7 +140,8 @@ Tutte le email partono da un solo indirizzo della piattaforma, sul sottodominio 
 3. **Worker › Settings › Variables and Secrets:**
    - `RESEND_API_KEY`: la chiave Resend, come segreto (mai nel codice). Va messa in tre posti: **Produzione** (serve al merge in `main`; senza la chiave le email restano "da inviare", senza errori), **Base delle anteprime** e in ogni **anteprima già esistente**. La Base vale solo per le anteprime create dopo: un'anteprima come `prenotazioni-v2` ha segreti propri, da impostare con il selettore in alto del Worker › `prenotazioni-v2` › Impostazioni. In Resend › API Keys tieni solo la chiave in uso;
    - `EMAIL_MITTENTE` è già in `wrangler.jsonc` (`tavoloqui <notifiche@mail.tavoloqui.it>`): non va messo nel pannello come variabile, perché a ogni build le `vars` del file sostituiscono quelle in chiaro del pannello;
-   - `EMAIL_RISPONDI_A` (facoltativo, da aggiungere alle `vars` di `wrangler.jsonc` per lo stesso motivo): casella che riceve le risposte alle email della piattaforma, per esempio `assistenza@tavoloqui.it`. Se manca si usa `SUPERADMIN_EMAIL`.
+   - `EMAIL_RISPONDI_A` (in `wrangler.jsonc` per lo stesso motivo): la casella dell'assistenza, `assistenza@tavoloqui.it`. Riceve le risposte alle email della piattaforma e gli avvisi di nuova iscrizione. Deve essere una casella vera (sul server di posta di tavoloqui.it).
+   - `notifiche@mail.tavoloqui.it` invece **non va creata**: serve solo come mittente, Resend la usa grazie ai record DNS di `mail.tavoloqui.it`. Le risposte non arrivano lì ma all'indirizzo «Rispondi a» della tabella.
 
 Chi le riceve e a chi risponde:
 
@@ -148,9 +149,11 @@ Chi le riceve e a chi risponde:
 |---|---|---|
 | Conferma, recensione, sondaggio, premio, ordine, gift card | `"Nome del ristorante" <notifiche@mail.tavoloqui.it>` | email del ristorante (Impostazioni › Il ristorante), altrimenti l'email del referente nella scheda in /piattaforma |
 | Avviso al ristorante di una nuova prenotazione online o di un nuovo ordine d'asporto o consegna (all'email del ristorante, se impostata; un ordine pagato online si avvisa solo a pagamento riuscito) | `"Nome del ristorante" <notifiche@mail.tavoloqui.it>` | l'email del cliente |
-| Invito utente e "password dimenticata" | `tavoloqui` (il testo nomina il pannello del ristorante) | `EMAIL_RISPONDI_A` o `SUPERADMIN_EMAIL` |
-| Benvenuto dopo l'iscrizione | `tavoloqui` | `EMAIL_RISPONDI_A` o `SUPERADMIN_EMAIL` |
-| Avviso di nuova iscrizione al super admin | `tavoloqui` | l'email del nuovo iscritto |
+| Invito utente e "password dimenticata" | `tavoloqui` (il testo nomina il pannello del ristorante) | `EMAIL_RISPONDI_A` |
+| Benvenuto dopo l'iscrizione | `tavoloqui` | `EMAIL_RISPONDI_A` |
+| Avviso di nuova iscrizione (a `EMAIL_RISPONDI_A`) | `tavoloqui` | l'email del nuovo iscritto |
+
+**Grafica.** Ogni email parte in due versioni: testo semplice e HTML (`src/email.js`), ricavata dal testo. Le email della piattaforma e gli avvisi ai ristoranti hanno il logo tavoloqui (`public/marchio/logo-email.png`, PNG perché Gmail e Outlook non mostrano gli SVG) e i colori del brand book; quelle ai clienti hanno in testa il nome o il logo del ristorante e in fondo indirizzo, telefono e «Inviato con tavoloqui». Nel testo, le righe «Etichetta: valore» diventano un riquadro di dettagli, le righe che finiscono con un link diventano pulsanti.
 
 L'email del ristorante non compare nelle pagine pubbliche. Le consegne e i rimbalzi si controllano in Resend › Logs.
 

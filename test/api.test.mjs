@@ -175,7 +175,7 @@ before(async () => {
       "--var", "STRIPE_SECRET_KEY:sk_test_finta", "--var", `STRIPE_WEBHOOK_SECRET:${SEGRETO_STRIPE}`,
       "--var", `STRIPE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/stripe`,
       "--var", "STRIPE_PIATTAFORMA_KEY:sk_test_piattaforma", "--var", `STRIPE_PIATTAFORMA_WEBHOOK_SECRET:${SEGRETO_PIATTAFORMA}`,
-      "--var", "SUPERADMIN_EMAIL:super@esempio.it", "--var", "EMAIL_RISPONDI_A:super@esempio.it",
+      "--var", "SUPERADMIN_EMAIL:super@esempio.it", "--var", "EMAIL_RISPONDI_A:assistenza@esempio.it",
       "--var", `TRADUZIONE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/traduci`,
     ],
     { stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } },
@@ -534,6 +534,11 @@ test("la conferma del gestore invia l'email con il link personale", async () => 
   assert.equal(email.json.from, '"Osteria del Melograno" <prenotazioni@esempio.it>');
   assert.equal(email.json.reply_to, "info@melograno.it");
   assert.match(email.json.text, new RegExp(pren.codice));
+  // Versione HTML con la grafica del ristorante: nome in testa, pulsante per la prenotazione, firma tavoloqui.
+  assert.match(email.json.html, /Osteria del Melograno/);
+  assert.match(email.json.html, /<a href="[^"]*\/prenotazione#id=[^"]+"[^>]*>Vedi la prenotazione<\/a>/);
+  assert.match(email.json.html, /Inviato con/);
+  assert.doesNotMatch(email.json.html, /logo-email\.png/, "le email ai clienti non portano il logo tavoloqui");
   const link = email.json.text.match(/\/prenotazione#id=([0-9a-f-]+)&t=([\w-]+)/);
   assert.equal(link[1], pren.id);
   const letta = await chiama(`/api/prenotazioni/${pren.id}`, { headers: { "x-prenotazione-token": link[2] } });
@@ -1468,8 +1473,11 @@ test("un ristorante si iscrive da solo e parte in prova", async () => {
   const benvenuto = await attendiInvio((v) => v.json?.to?.[0] === "lucia@nuova.it" && /prova gratuita/.test(v.json.text));
   assert.ok(benvenuto);
   assert.equal(benvenuto.json.from, "Prenotazioni <prenotazioni@esempio.it>", "le email della piattaforma escono con il nome della piattaforma");
-  assert.equal(benvenuto.json.reply_to, "super@esempio.it", "le risposte del titolare arrivano all'assistenza");
-  const avviso = await attendiInvio((v) => v.json?.to?.[0] === "super@esempio.it" && /Osteria Nuova/.test(v.json.subject));
+  assert.equal(benvenuto.json.reply_to, "assistenza@esempio.it", "le risposte del titolare arrivano all'assistenza");
+  assert.match(benvenuto.json.html, /marchio\/logo-email\.png/, "le email della piattaforma hanno il logo tavoloqui");
+  assert.match(benvenuto.json.html, />Entra nel pannello<\/a>/, "il link al pannello diventa un pulsante");
+  const avviso = await attendiInvio((v) => v.json?.to?.[0] === "assistenza@esempio.it" && /Osteria Nuova/.test(v.json.subject));
+  assert.ok(!inviati.some((v) => v.json?.to?.[0] === "super@esempio.it" && /Osteria Nuova/.test(v.json.subject ?? "")), "l'email del super admin serve solo per l'accesso");
   assert.match(avviso.json.text, /Lucia Neri/);
   assert.equal(avviso.json.reply_to, "lucia@nuova.it", "il super admin risponde direttamente al nuovo iscritto");
   // Stessa email: no; stesso nome: indirizzo con un numero.
@@ -1545,4 +1553,14 @@ test("la richiesta di recensione aspetta le ore dopo l'arrivo, anche con il sond
   const riga = (await (await admin(`/api/admin/agenda?data=${domani}`)).json()).prenotazioni.find((p) => p.id === id);
   assert.equal(riga.notifica_recensione, null);
   assert.match(riga.messaggio_recensione, /g\.page/, "il testo per l'invio a mano è già pronto");
+});
+
+test("l'accesso principale della piattaforma può recuperare la password", async () => {
+  assert.equal((await chiama("/api/accesso/recupera", { method: "POST", headers: { "cf-connecting-ip": "10.70.9.1" }, body: { email: "Super@Esempio.it" } })).status, 200);
+  const reset = await attendiInvio((v) => v.json?.to?.[0] === "super@esempio.it" && /reimpostare/.test(v.json.text));
+  assert.match(reset.json.text, /pannello di amministrazione di tavoloqui/);
+  const esito = await attivaAccount(reset.json.text, "nuova-password-super", "10.70.9.2");
+  assert.equal(esito.destinazione, "/piattaforma");
+  const r = await chiama("/api/piattaforma/login", { method: "POST", headers: { "cf-connecting-ip": "10.70.9.3" }, body: { email: "super@esempio.it", password: "nuova-password-super" } });
+  assert.equal(r.status, 200, await r.clone().text());
 });

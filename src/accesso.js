@@ -184,7 +184,19 @@ export async function recuperaPassword(request, env) {
   if (await limiteSuperato(env, chiave, 5, 60)) return errore("Troppe richieste. Riprova più tardi.", 429);
   await registraTentativo(env, chiave);
   if (emailValida(email)) {
-    const u = await env.DB.prepare("SELECT id, email, nome, ristorante_id FROM utenti WHERE email = ? AND attivo = 1").bind(email).first();
+    let u = await env.DB.prepare("SELECT id, email, nome, ristorante_id FROM utenti WHERE email = ? AND attivo = 1").bind(email).first();
+    // L'accesso principale (SUPERADMIN_EMAIL + ADMIN_PASSWORD) non ha una riga in utenti: alla prima
+    // richiesta di recupero gli creiamo un account amministratore, così il link può impostare una password.
+    if (!u && env.SUPERADMIN_EMAIL && email === env.SUPERADMIN_EMAIL.trim().toLowerCase()) {
+      const esiste = await env.DB.prepare("SELECT 1 FROM utenti WHERE email = ?").bind(email).first();
+      if (!esiste) {
+        u = { id: crypto.randomUUID(), email, nome: "", ristorante_id: null };
+        await env.DB.prepare("INSERT INTO utenti (id, ristorante_id, email, nome, ruolo, attivo, creato_il) VALUES (?, NULL, ?, '', 'superadmin', 1, ?)")
+          .bind(u.id, email, new Date().toISOString())
+          .run();
+        await registra(env, { ristorante: null, autore: email, azione: "utente_creato", dettaglio: `${email} (${NOMI_RUOLI.superadmin}, dal recupero password)` });
+      }
+    }
     if (u) await creaLinkAccesso(env, u, "reset", new URL(request.url).origin);
   }
   return json({ ok: true });

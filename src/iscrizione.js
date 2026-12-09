@@ -88,20 +88,21 @@ async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, i
       email,
       `Benvenuto in tavoloqui: ${r.nome} è pronto`,
       `Ciao ${nome},\n\nbenvenuto in tavoloqui! Il tuo ristorante è attivo in prova gratuita per ${giorni} giorni, fino al ${r.prova_fino}.\n\n` +
-        `Pannello di gestione: ${origine}/admin (entra con ${email} e la password che hai scelto)\n` +
-        `Pagina di prenotazione per i clienti: ${indirizzo}\n\n` +
+        `Entra nel pannello: ${origine}/admin\nAccedi con ${email} e la password che hai scelto.\n\n` +
+        `La tua pagina di prenotazione: ${indirizzo}\n\n` +
         `Primi passi consigliati:\n1. Impostazioni: indirizzo, telefono, orari e chiusure\n2. Impostazioni › Disposizione tavoli: disegna la tua sala\n3. Menù: inserisci i piatti e stampa i QR per i tavoli\n\n` +
         `Rispondi a questa email per qualsiasi domanda.\n\nIl team di tavoloqui`,
       { rispondiA: emailPiattaforma(env) },
     ),
   ];
-  if (env.SUPERADMIN_EMAIL) {
+  // Avviso interno alla casella dell'assistenza: SUPERADMIN_EMAIL serve solo per entrare in /piattaforma.
+  if (emailPiattaforma(env)) {
     invii.push(
       inviaEmail(
         env,
-        env.SUPERADMIN_EMAIL,
+        emailPiattaforma(env),
         `Nuova iscrizione: ${r.nome}`,
-        `Nuovo ristorante iscritto dal sito.\n\nLocale: ${r.nome}\nPiano: ${PIANI[piano].nome}\nTitolare: ${nome}\nEmail: ${email}\nTelefono: ${telefono || "–"}\nProva fino al: ${r.prova_fino}\n\nScheda: ${origine}/piattaforma#ristorante/${r.id}`,
+        `Nuovo ristorante iscritto dal sito.\n\nLocale: ${r.nome}\nPiano: ${PIANI[piano].nome}\nTitolare: ${nome}\nEmail: ${email}\nTelefono: ${telefono || "–"}\nProva fino al: ${r.prova_fino}\n\nApri la scheda: ${origine}/piattaforma#ristorante/${r.id}`,
         { rispondiA: email },
       ),
     );
