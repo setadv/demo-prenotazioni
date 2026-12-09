@@ -75,6 +75,8 @@ Una sola app e un solo database: ogni riga porta l'id del ristorante (`ristorant
 
 **Iscrizione dal sito.** `/registrati`: il ristorante sceglie il piano, crea l'account e entra subito nel pannello, in prova per 14 giorni con tutte le funzioni del piano. Riceve un'email di benvenuto; l'assistenza riceve un avviso su `EMAIL_RISPONDI_A` e lo trovi nel registro. Massimo 3 iscrizioni l'ora dalla stessa connessione e un campo trappola contro i programmi automatici. A fine prova il ristorante resta in sola consultazione finché non lo attivi tu.
 
+**Conferma dell'email (leggera).** Chi si iscrive dal sito entra subito nel pannello, ma la sua pagina pubblica non accetta prenotazioni né ordini finché non apre il link «Conferma la tua email» (primo pulsante dell'email di benvenuto, valido 7 giorni, pagina `/accesso#c=…`). Nel frattempo il pannello mostra un avviso con il pulsante «Rimanda il link» (solo il titolare, massimo 3 l'ora; ogni nuovo link annulla il precedente) e in /piattaforma il ristorante ha l'etichetta «Email da confermare». Anche un link di invito o di «password dimenticata» usato con successo vale come conferma. Il link non compare mai nelle risposte del server: arriva solo per email. I ristoranti creati da /piattaforma e quelli già esistenti non sono toccati (migrazione 0012).
+
 Variabili aggiuntive (facoltative):
 
 - `ISCRIZIONI`: `chiuse` per spegnere l'iscrizione dal sito.
@@ -150,7 +152,8 @@ Chi le riceve e a chi risponde:
 | Conferma, recensione, sondaggio, premio, ordine, gift card | `"Nome del ristorante" <notifiche@mail.tavoloqui.it>` | email del ristorante (Impostazioni › Il ristorante), altrimenti l'email del referente nella scheda in /piattaforma |
 | Avviso al ristorante di una nuova prenotazione online o di un nuovo ordine d'asporto o consegna (all'email del ristorante, se impostata; un ordine pagato online si avvisa solo a pagamento riuscito) | `"Nome del ristorante" <notifiche@mail.tavoloqui.it>` | l'email del cliente |
 | Invito utente e "password dimenticata" | `tavoloqui` (il testo nomina il pannello del ristorante) | `EMAIL_RISPONDI_A` |
-| Benvenuto dopo l'iscrizione | `tavoloqui` | `EMAIL_RISPONDI_A` |
+| Benvenuto dopo l'iscrizione, con il link di conferma dell'email | `tavoloqui` | `EMAIL_RISPONDI_A` |
+| Nuovo link di conferma dell'email (dal pannello) | `tavoloqui` | `EMAIL_RISPONDI_A` |
 | Avviso di nuova iscrizione (a `EMAIL_RISPONDI_A`) | `tavoloqui` | l'email del nuovo iscritto |
 
 **Grafica.** Ogni email parte in due versioni: testo semplice e HTML (`src/email.js`), ricavata dal testo. Le email della piattaforma e gli avvisi ai ristoranti hanno il logo tavoloqui (`public/marchio/logo-email.png`, PNG perché Gmail e Outlook non mostrano gli SVG) e i colori del brand book; quelle ai clienti hanno in testa il nome o il logo del ristorante e in fondo indirizzo, telefono e «Inviato con tavoloqui». Nel testo, le righe «Etichetta: valore» diventano un riquadro di dettagli, le righe che finiscono con un link diventano pulsanti.

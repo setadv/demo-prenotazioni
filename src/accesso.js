@@ -98,6 +98,7 @@ const SOLO_TITOLARE = [
   [null, /^\/api\/admin\/utenti/],
   [null, /^\/api\/admin\/stripe/],
   [null, /^\/api\/admin\/abbonamento/],
+  ["POST", /^\/api\/admin\/conferma-email$/],
   ["POST", /^\/api\/admin\/gift\/[^/]+\/annulla$/],
 ];
 
@@ -172,6 +173,8 @@ export async function impostaPassword(request, env) {
   const usato = await env.DB.prepare("UPDATE token_accesso SET usato_il = ? WHERE id = ? AND usato_il IS NULL").bind(new Date().toISOString(), riga.id).run();
   if (!usato.meta.changes) return errore("Il link è già stato usato.", 400);
   await env.DB.prepare("UPDATE utenti SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), riga.utente_id).run();
+  // Il link è arrivato a quella casella: vale anche come conferma dell'email.
+  await segnaEmailConfermata(env, { id: riga.utente_id, ruolo: riga.ruolo, ristorante_id: riga.ristorante_id });
   await registra(env, { ristorante: riga.ristorante_id, autore: riga.email, azione: riga.tipo === "invito" ? "account_attivato" : "password_reimpostata" });
   return json({ ok: true, email: riga.email, destinazione: riga.ruolo === "superadmin" ? "/piattaforma" : "/admin" });
 }
@@ -200,6 +203,101 @@ export async function recuperaPassword(request, env) {
     if (u) await creaLinkAccesso(env, u, "reset", new URL(request.url).origin);
   }
   return json({ ok: true });
+}
+
+// ---------- Conferma dell'email (iscrizione dal sito) ----------
+
+const CONFERMA_GIORNI = 7;
+
+/** Link monouso per confermare l'email, valido 7 giorni: annulla quelli chiesti prima. */
+export async function creaLinkConferma(env, utenteId, origine) {
+  const token = tokenCasuale();
+  const adesso = new Date();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE conferme_email SET usato_il = ? WHERE utente_id = ? AND usato_il IS NULL").bind(adesso.toISOString(), utenteId),
+    env.DB.prepare("INSERT INTO conferme_email (id, utente_id, token_hash, scade_il, creato_il) VALUES (?, ?, ?, ?, ?)").bind(
+      crypto.randomUUID(),
+      utenteId,
+      await sha256(token),
+      new Date(adesso.getTime() + CONFERMA_GIORNI * 86400000).toISOString(),
+      adesso.toISOString(),
+    ),
+  ]);
+  return `${origine}/accesso#c=${token}`;
+}
+
+/** Segna l'email come confermata; se è il titolare, la pagina pubblica del ristorante si attiva. */
+async function segnaEmailConfermata(env, u) {
+  const passi = [env.DB.prepare("UPDATE utenti SET email_confermata_il = COALESCE(email_confermata_il, ?) WHERE id = ?").bind(new Date().toISOString(), u.id)];
+  if (u.ruolo === "titolare" && u.ristorante_id) {
+    passi.push(env.DB.prepare("UPDATE ristoranti SET email_da_confermare = 0 WHERE id = ?").bind(u.ristorante_id));
+  }
+  await env.DB.batch(passi);
+}
+
+/** Pagina /accesso#c=…: chi apre il link dalla sua casella conferma l'email. Un secondo clic non dà errore. */
+export async function confermaEmail(request, env) {
+  const corpo = await leggiJson(request);
+  const t = typeof corpo.token === "string" ? corpo.token : "";
+  const chiave = `conferma:${await impronta(request, env)}`;
+  if (await limiteSuperato(env, chiave, 10, 15)) return errore("Troppi tentativi. Riprova tra 15 minuti.", 429);
+  const riga = t
+    ? await env.DB.prepare(
+        `SELECT k.id, k.scade_il, k.usato_il, u.id AS utente_id, u.email, u.ruolo, u.ristorante_id, u.attivo, u.email_confermata_il
+         FROM conferme_email k JOIN utenti u ON u.id = k.utente_id WHERE k.token_hash = ?`,
+      )
+        .bind(await sha256(t))
+        .first()
+    : null;
+  if (riga?.email_confermata_il) return json({ ok: true, email: riga.email, destinazione: "/admin" });
+  if (!riga || riga.usato_il || riga.scade_il < new Date().toISOString() || !riga.attivo) {
+    await registraTentativo(env, chiave);
+    return errore("Il link non è valido o è scaduto. Entra nel pannello e chiedi un nuovo link di conferma.", 400);
+  }
+  await env.DB.prepare("UPDATE conferme_email SET usato_il = ? WHERE id = ?").bind(new Date().toISOString(), riga.id).run();
+  await segnaEmailConfermata(env, { id: riga.utente_id, ruolo: riga.ruolo, ristorante_id: riga.ristorante_id });
+  await registra(env, { ristorante: riga.ristorante_id, autore: riga.email, azione: "email_confermata", dettaglio: riga.email });
+  return json({ ok: true, email: riga.email, destinazione: "/admin" });
+}
+
+/** Testo dell'email con il link di conferma (anche per il reinvio dal pannello). */
+export function testoConferma(nome, nomeRistorante, link) {
+  return (
+    `Ciao${nome ? ` ${nome}` : ""},\n\nconferma la tua email per attivare la pagina di prenotazione di ${nomeRistorante}: finché non lo fai, i clienti non possono prenotare né ordinare online.\n\n` +
+    `Conferma la tua email: ${link}\n\nIl link vale ${CONFERMA_GIORNI} giorni. Se non ti sei iscritto tu a tavoloqui, ignora questa email.\n\nIl team di tavoloqui`
+  );
+}
+
+/** Pannello: rimanda il link di conferma al titolare (anche se lo chiede l'assistenza). */
+export async function rimandaConferma(env, r, origine) {
+  if (!r.email_da_confermare) return json({ ok: true, confermata: true });
+  const titolare = await env.DB.prepare(
+    "SELECT id, email, nome FROM utenti WHERE ristorante_id = ? AND ruolo = 'titolare' AND attivo = 1 AND email_confermata_il IS NULL ORDER BY creato_il LIMIT 1",
+  )
+    .bind(r.id)
+    .first();
+  if (!titolare) {
+    // Nessun titolare da confermare (per esempio è già entrato da un invito): la pagina si attiva.
+    await env.DB.prepare("UPDATE ristoranti SET email_da_confermare = 0 WHERE id = ?").bind(r.id).run();
+    return json({ ok: true, confermata: true });
+  }
+  const chiave = `conferma-invio:${titolare.id}`;
+  if (await limiteSuperato(env, chiave, 3, 60)) {
+    return errore("Hai già chiesto tre link nell'ultima ora. Guarda anche nello spam, poi riprova più tardi.", 429);
+  }
+  await registraTentativo(env, chiave);
+  const link = await creaLinkConferma(env, titolare.id, origine);
+  let inviata = false;
+  if (env.RESEND_API_KEY && env.EMAIL_MITTENTE) {
+    try {
+      await inviaEmail(env, titolare.email, "Conferma la tua email per tavoloqui", testoConferma(titolare.nome, r.nome, link), { rispondiA: emailPiattaforma(env) });
+      inviata = true;
+    } catch (e) {
+      console.error(`Email di conferma non inviata: ${e?.message ?? e}`);
+    }
+  }
+  // Il link non torna mai nella risposta: deve arrivare solo nella casella da confermare.
+  return json({ ok: true, inviata, email: titolare.email });
 }
 
 // ---------- Login ----------

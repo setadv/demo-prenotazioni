@@ -682,6 +682,7 @@ label.piccola, legend.piccola { font-size: .85rem; color: var(--grigio); font-we
 .banda { margin: 0; padding: .55rem clamp(16px, 3vw, 2rem); background: var(--ocra-chiaro); font-weight: 600; }
 .banda[data-tipo="allerta"] { color: var(--melograno-scuro); background: var(--rosa-chiaro); }
 .banda[data-tipo="assistenza"] { color: var(--bianco); background: var(--melograno); }
+.banda button { margin-left: .4rem; padding: .25rem .8rem; font-size: .9rem; vertical-align: middle; }
 .blocco .banda, .contenuto > .banda { margin: 0 0 1rem; border-radius: 6px; }
 .scheda-dati { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .5rem 1.5rem; margin: .5rem 0 1rem; }
 .scheda-dati dt { color: var(--grigio); font-size: .85rem; }

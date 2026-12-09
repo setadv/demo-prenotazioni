@@ -1480,6 +1480,27 @@ test("un ristorante si iscrive da solo e parte in prova", async () => {
   assert.ok(!inviati.some((v) => v.json?.to?.[0] === "super@esempio.it" && /Osteria Nuova/.test(v.json.subject ?? "")), "l'email del super admin serve solo per l'accesso");
   assert.match(avviso.json.text, /Lucia Neri/);
   assert.equal(avviso.json.reply_to, "lucia@nuova.it", "il super admin risponde direttamente al nuovo iscritto");
+  // Conferma dell'email: il titolare lavora subito, ma la pagina pubblica parte solo dopo il link.
+  assert.equal(s.ristorante.email_da_confermare, true);
+  assert.match(benvenuto.json.html, />Conferma la tua email<\/a>/, "il link di conferma è un pulsante");
+  assert.ok(benvenuto.json.html.indexOf("Conferma la tua email") < benvenuto.json.html.indexOf("Entra nel pannello"), "la conferma viene prima");
+  assert.equal((await chiama("/api/ristorante?r=osteria-nuova")).status, 503, "pagina ferma finché l'email non è confermata");
+  const inElenco = (await (await piattaforma("/api/piattaforma/ristoranti")).json()).ristoranti.find((x) => x.slug === "osteria-nuova");
+  assert.equal(inElenco.email_da_confermare, true, "la piattaforma vede chi non ha confermato");
+  const reinvio = await (await titolare("/api/admin/conferma-email", { method: "POST", body: {} })).json();
+  assert.deepEqual([reinvio.inviata, reinvio.email, reinvio.link], [true, "lucia@nuova.it", undefined], "il link arriva solo per email");
+  const seconda = await attendiInvio((v) => v.json?.to?.[0] === "lucia@nuova.it" && /Conferma la tua email/.test(v.json.subject ?? ""));
+  const tokenConferma = (testo) => testo.match(/\/accesso#c=([\w-]+)/)[1];
+  const confermaCon = (token) => chiama("/api/accesso/conferma", { method: "POST", headers: { "cf-connecting-ip": "10.80.0.9" }, body: { token } });
+  assert.equal((await confermaCon(tokenConferma(benvenuto.json.text))).status, 400, "il reinvio annulla il link precedente");
+  assert.equal((await confermaCon("inventato")).status, 400);
+  const confermata = await confermaCon(tokenConferma(seconda.json.text));
+  assert.equal(confermata.status, 200, await confermata.clone().text());
+  assert.equal((await confermata.json()).email, "lucia@nuova.it");
+  assert.equal((await confermaCon(tokenConferma(seconda.json.text))).status, 200, "un secondo clic non dà errore");
+  assert.equal((await chiama("/api/ristorante?r=osteria-nuova")).status, 200, "dopo la conferma la pagina accetta prenotazioni");
+  assert.equal((await (await titolare("/api/admin/sessione")).json()).ristorante.email_da_confermare, false);
+  assert.equal((await (await titolare("/api/admin/conferma-email", { method: "POST", body: {} })).json()).confermata, true);
   // Stessa email: no; stesso nome: indirizzo con un numero.
   assert.equal((await chiama("/api/registrati", { method: "POST", headers: { "cf-connecting-ip": "10.80.0.2" }, body: dati })).status, 409);
   const due = await (await chiama("/api/registrati", { method: "POST", headers: { "cf-connecting-ip": "10.80.0.2" }, body: { ...dati, email: "altra@nuova.it" } })).json();

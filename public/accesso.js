@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const parametri = new URLSearchParams(location.hash.slice(1));
 const token = parametri.get("t");
+// Link di conferma dell'email inviato a chi si iscrive dal sito.
+const conferma = parametri.get("c");
 
 async function invia(percorso, corpo) {
   const r = await fetch(percorso, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
@@ -19,7 +21,13 @@ function fatto(titolo, testo, destinazione) {
   if (destinazione) $("vai").href = destinazione;
 }
 
-if (token) {
+if (conferma) {
+  history.replaceState(null, "", location.pathname);
+  fatto("Conferma in corso", "Un attimo…", null);
+  invia("/api/accesso/conferma", { token: conferma })
+    .then((esito) => fatto("Email confermata", `Grazie! ${esito.email} è confermata: la tua pagina ora accetta prenotazioni e ordini online.`, esito.destinazione))
+    .catch((err) => fatto("Link non valido", err.message, "/admin"));
+} else if (token) {
   $("imposta").hidden = false;
   // Il token non resta nella cronologia del browser.
   history.replaceState(null, "", location.pathname);

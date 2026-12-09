@@ -1,4 +1,4 @@
-import { creaSessione, hashPassword, passwordValida } from "./accesso.js";
+import { creaLinkConferma, creaSessione, hashPassword, passwordValida } from "./accesso.js";
 import { emailPiattaforma, inviaEmail } from "./notifiche.js";
 import { indirizzoRistorante, inserisciRistorante, slugLibero } from "./piattaforma.js";
 import { MODULI, PIANI } from "./predefiniti.js";
@@ -26,7 +26,8 @@ export function infoIscrizione(env) {
 
 /**
  * Iscrizione dal sito: crea il ristorante in prova con il piano scelto e l'account del titolare,
- * poi lo fa entrare subito nel pannello. Il super amministratore riceve un avviso.
+ * poi lo fa entrare subito nel pannello. La pagina pubblica accetta prenotazioni e ordini solo dopo
+ * la conferma dell'email (link nell'email di benvenuto). L'assistenza riceve un avviso.
  */
 export async function iscriviRistorante(request, env, ctx) {
   if (!aperte(env)) return errore("Le iscrizioni sono chiuse. Scrivici per attivare il servizio.", 403);
@@ -70,17 +71,19 @@ export async function iscriviRistorante(request, env, ctx) {
   )
     .bind(utenteId, id, email, nome, await hashPassword(password), adesso, adesso)
     .run();
+  await env.DB.prepare("UPDATE ristoranti SET email_da_confermare = 1 WHERE id = ?").bind(id).run();
+  const conferma = await creaLinkConferma(env, utenteId, new URL(request.url).origin);
   await registra(env, { ristorante: id, autore: email, azione: "iscrizione", dettaglio: `${nomeLocale}, piano ${PIANI[piano].nome}, prova ${giorni} giorni` });
 
   const r = await ristorantePerId(env, id);
   const origine = new URL(request.url).origin;
   const indirizzo = indirizzoRistorante(env, r, origine);
-  ctx.waitUntil(avvisi(env, { r, nome, email, telefono, piano, giorni, origine, indirizzo }));
+  ctx.waitUntil(avvisi(env, { r, nome, email, telefono, piano, giorni, origine, indirizzo, conferma }));
   const cookie = await creaSessione(env, "gestione", { u: utenteId, r: id, ruolo: "titolare" });
   return json({ ok: true, url: "/admin", indirizzo, prova_fino: r.prova_fino }, 201, { "set-cookie": cookie });
 }
 
-async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, indirizzo }) {
+async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, indirizzo, conferma }) {
   if (!env.RESEND_API_KEY || !env.EMAIL_MITTENTE) return;
   const invii = [
     inviaEmail(
@@ -88,8 +91,10 @@ async function avvisi(env, { r, nome, email, telefono, piano, giorni, origine, i
       email,
       `Benvenuto in tavoloqui: ${r.nome} è pronto`,
       `Ciao ${nome},\n\nbenvenuto in tavoloqui! Il tuo ristorante è attivo in prova gratuita per ${giorni} giorni, fino al ${r.prova_fino}.\n\n` +
+        `Prima di tutto conferma la tua email: finché non lo fai, la tua pagina non accetta prenotazioni né ordini online.\n` +
+        `Conferma la tua email: ${conferma}\n\n` +
         `Entra nel pannello: ${origine}/admin\nAccedi con ${email} e la password che hai scelto.\n\n` +
-        `La tua pagina di prenotazione: ${indirizzo}\n\n` +
+        `La tua pagina di prenotazione (attiva dopo la conferma): ${indirizzo}\n\n` +
         `Primi passi consigliati:\n1. Impostazioni: indirizzo, telefono, orari e chiusure\n2. Impostazioni › Disposizione tavoli: disegna la tua sala\n3. Menù: inserisci i piatti e stampa i QR per i tavoli\n\n` +
         `Rispondi a questa email per qualsiasi domanda.\n\nIl team di tavoloqui`,
       { rispondiA: emailPiattaforma(env) },
