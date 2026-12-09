@@ -88,7 +88,7 @@ function problemaCampo(input) {
     case "consenso":
       return input.checked ? null : "Accetta le condizioni del servizio per continuare.";
     default:
-      return v.valid ? null : `${input.closest("label")?.firstChild?.textContent.trim() || "Un campo"}: controlla il valore.`;
+      return v.valid ? null : `${input.closest("label")?.firstChild?.textContent.replace("*", "").trim() || "Un campo"}: controlla il valore.`;
   }
 }
 
