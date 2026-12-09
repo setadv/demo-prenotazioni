@@ -1,4 +1,4 @@
-import { $, api, avviso, corrente } from "./comune.js";
+import { $, api, avviso, corrente, h } from "./comune.js";
 import { vistaAccount } from "./account.js";
 import { vistaAgenda } from "./agenda.js";
 import { vistaSala } from "./sala.js";
@@ -63,21 +63,42 @@ function banda() {
   const r = sessione.ristorante ?? {};
   let testo = "";
   let tipo = "info";
+  let pulsante = null;
   if (sessione.assistenza) {
     testo = `Sei nel pannello di ${sessione.nome} come assistenza. Ogni accesso è registrato.`;
     tipo = "assistenza";
   } else if (STATI_ACCOUNT[r.stato]) {
     testo = `${STATI_ACCOUNT[r.stato]}${r.motivo ? ` Motivo: ${r.motivo}` : ""}`;
     tipo = "allerta";
+  } else if (r.email_da_confermare) {
+    testo = `Conferma la tua email (${sessione.utente?.email ?? ""}) con il link che ti abbiamo mandato: finché non lo fai, la tua pagina non accetta prenotazioni né ordini online.`;
+    tipo = "allerta";
+    if (sessione.utente?.ruolo === "titolare") pulsante = h("button", { type: "button", class: "secondario", onclick: rimandaConferma }, "Rimanda il link");
   } else if (r.stato === "prova" && r.prova_fino) {
     const giorni = Math.round((Date.parse(`${r.prova_fino}T12:00:00Z`) - Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`)) / 86400000);
     testo = giorni > 0 ? `Periodo di prova: ${giorni === 1 ? "manca 1 giorno" : `mancano ${giorni} giorni`}.` : "Il periodo di prova finisce oggi.";
   } else if (sessione.utente?.ruolo === "lettura") {
     testo = "Accesso in sola lettura: puoi consultare ma non modificare.";
   }
-  el.textContent = testo;
+  el.replaceChildren(testo, ...(pulsante ? [" ", pulsante] : []));
   el.dataset.tipo = tipo;
   el.hidden = !testo;
+}
+
+async function rimandaConferma(e) {
+  e.target.disabled = true;
+  try {
+    const esito = await api("/api/admin/conferma-email", { metodo: "POST", corpo: {} });
+    if (esito.confermata) {
+      sessione.ristorante.email_da_confermare = false;
+      banda();
+      avviso("La tua email risulta già confermata.");
+    } else avviso(esito.inviata ? `Link inviato a ${esito.email}. Guarda anche nello spam.` : "Non siamo riusciti a inviare l'email. Riprova tra poco.", esito.inviata ? "ok" : "errore");
+  } catch (err) {
+    avviso(err.message, "errore");
+  } finally {
+    e.target.disabled = false;
+  }
 }
 
 let sessione = null;

@@ -1,3 +1,4 @@
+import { emailHtml } from "./email.js";
 import { linkPubblico } from "./ristoranti.js";
 import { LOCALI, dataIn, linguaValida, modelloIn, oggettoEmail, personeIn } from "./lingue.js";
 import { base64url, emailValida, giorniDa, hmac, leggiImpostazioni, oraRoma, sha256, spostaData, uguali } from "./util.js";
@@ -79,7 +80,7 @@ export async function avvisaRistorante(env, imp, p, origine) {
     p.note ? `Richieste: ${p.note}` : null,
     `Codice: ${p.codice}`,
     "",
-    daConfermare ? `Confermala o rifiutala dal pannello: ${origine}/admin` : `Pannello: ${origine}/admin`,
+    daConfermare ? `Confermala dal pannello: ${origine}/admin` : `Apri il pannello: ${origine}/admin`,
     p.email ? "Rispondi a questa email per scrivere al cliente." : null,
   ].filter((r) => r !== null);
   try {
@@ -97,8 +98,11 @@ export async function avvisaRistorante(env, imp, p, origine) {
   }
 }
 
-/** Dove arrivano le risposte alle email della piattaforma (inviti, password, iscrizioni). */
-export const emailPiattaforma = (env) => env.EMAIL_RISPONDI_A || env.SUPERADMIN_EMAIL || null;
+/**
+ * Casella dell'assistenza (EMAIL_RISPONDI_A): riceve le risposte alle email della piattaforma
+ * e gli avvisi interni (nuove iscrizioni). SUPERADMIN_EMAIL serve solo per entrare in /piattaforma.
+ */
+export const emailPiattaforma = (env) => env.EMAIL_RISPONDI_A || null;
 
 export function canaliAttivi(env) {
   return {
@@ -173,12 +177,34 @@ export function linguaWhatsApp(env, lingua) {
   return approvate.find((l) => l.slice(0, 2).toLowerCase() === lingua) ?? approvate[0] ?? "it";
 }
 
+const PULSANTI = {
+  conferma: { it: "Vedi la prenotazione", en: "View your booking", de: "Reservierung ansehen", fr: "Voir la réservation", es: "Ver la reserva" },
+  recensione: { it: "Lascia una recensione", en: "Leave a review", de: "Bewertung schreiben", fr: "Laisser un avis", es: "Dejar una reseña" },
+  sondaggio: { it: "Rispondi al sondaggio", en: "Take the survey", de: "Zur Umfrage", fr: "Répondre au sondage", es: "Responder a la encuesta" },
+  premio: { it: "Vedi il premio", en: "View your reward", de: "Prämie ansehen", fr: "Voir la récompense", es: "Ver el premio" },
+  ordine: { it: "Vedi l'ordine", en: "View your order", de: "Bestellung ansehen", fr: "Voir la commande", es: "Ver el pedido" },
+  gift: { it: "Apri la gift card", en: "Open the gift card", de: "Gutschein öffnen", fr: "Ouvrir la carte cadeau", es: "Abrir la tarjeta regalo" },
+};
+const etichettaPulsante = (tipo, lingua) => (PULSANTI[tipo] ?? PULSANTI.conferma)[linguaValida(lingua)];
+
+/** Intestazione e piede delle email ai clienti: nome (o logo) del ristorante, indirizzo e telefono. */
+async function marchioRistorante(env, imp) {
+  let logo = null;
+  try {
+    const c = await env.DB.prepare("SELECT 1 FROM media_r WHERE ristorante_id = ? AND chiave = 'logo'").bind(env.RID).first();
+    const url = c ? linkPubblico(env, "/api/media/logo", { origine: origineSito(env, imp) }) : "";
+    if (url.startsWith("https://")) logo = url;
+  } catch {}
+  return { tipo: "ristorante", nome: imp.nome, logo, righe: [imp.indirizzo, imp.telefono] };
+}
+
 /**
  * Email via Resend. `rispondiA` riceve le risposte del destinatario: per i clienti è l'email
- * del ristorante, per le email della piattaforma EMAIL_RISPONDI_A o SUPERADMIN_EMAIL.
+ * del ristorante, per le email della piattaforma EMAIL_RISPONDI_A (assistenza).
+ * Oltre al testo semplice parte sempre la versione HTML con la grafica (src/email.js).
  * Un indirizzo non valido si scarta: meglio una risposta senza destinatario che un'email rifiutata.
  */
-export async function inviaEmail(env, destinatario, oggetto, testo, { rispondiA } = {}) {
+export async function inviaEmail(env, destinatario, oggetto, testo, { rispondiA, marchio, pulsante, lingua = "it" } = {}) {
   const rispondi = String(rispondiA ?? "").trim();
   const r = await fetch(env.RESEND_ENDPOINT ?? "https://api.resend.com/emails", {
     method: "POST",
@@ -192,6 +218,7 @@ export async function inviaEmail(env, destinatario, oggetto, testo, { rispondiA 
       to: [destinatario],
       subject: oggetto,
       text: testo,
+      html: emailHtml(testo, { oggetto, lingua, pulsante, marchio: marchio ?? { tipo: "piattaforma", sito: env.SITO_URL } }),
       ...(emailValida(rispondi) ? { reply_to: rispondi } : {}),
     }),
   });
@@ -281,7 +308,14 @@ export async function consegna(env, imp, { rif, tipo, registro = tipo, canale, t
 
   for (const c of ordine) {
     try {
-      if (c === "email") await inviaEmail(env, email, oggettoEmail(tipo, lingua, imp.nome), testo, { rispondiA: emailRistorante(env, imp) });
+      if (c === "email") {
+        await inviaEmail(env, email, oggettoEmail(tipo, lingua, imp.nome), testo, {
+          rispondiA: emailRistorante(env, imp),
+          lingua,
+          marchio: await marchioRistorante(env, imp),
+          pulsante: etichettaPulsante(tipo, lingua),
+        });
+      }
       else if (c === "sms") await inviaSms(env, numero, testo);
       else {
         await inviaWhatsApp(env, {

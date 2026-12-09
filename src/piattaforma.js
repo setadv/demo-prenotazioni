@@ -78,6 +78,8 @@ function vista(r) {
     stato: r.stato,
     stato_effettivo: statoEffettivo(r),
     operativo: operativo(r),
+    // Iscritto dal sito e il titolare non ha ancora aperto il link di conferma: la pagina pubblica è ferma.
+    email_da_confermare: Boolean(r.email_da_confermare),
     piano: r.piano,
     moduli: [...moduliDi(r)],
     prova_fino: r.prova_fino,
@@ -475,6 +477,7 @@ export async function eliminaRistorante(request, env, id, superadmin) {
     env.DB.prepare("DELETE FROM gift_card_movimenti WHERE gift_card_id IN (SELECT id FROM gift_card WHERE ristorante_id = ?)").bind(id),
     ...TABELLE_RISTORANTE.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE ristorante_id = ?`).bind(id)),
     env.DB.prepare("DELETE FROM token_accesso WHERE utente_id IN (SELECT id FROM utenti WHERE ristorante_id = ?)").bind(id),
+    env.DB.prepare("DELETE FROM conferme_email WHERE utente_id IN (SELECT id FROM utenti WHERE ristorante_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM utenti WHERE ristorante_id = ?").bind(id),
     env.DB.prepare("DELETE FROM ristoranti WHERE id = ?").bind(id),
   ]);

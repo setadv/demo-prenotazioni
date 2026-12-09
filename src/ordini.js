@@ -254,7 +254,7 @@ export async function avvisaOrdine(env, imp, id, origine) {
       o.note ? `Note: ${o.note}` : null,
       `Codice: ${o.codice}`,
       "",
-      `Pannello ordini: ${origine}/admin#ordini`,
+      `Apri gli ordini: ${origine}/admin#ordini`,
       o.email ? "Rispondi a questa email per scrivere al cliente." : null,
     ].filter((r) => r !== null);
     await inviaEmail(

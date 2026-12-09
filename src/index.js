@@ -38,6 +38,7 @@ import { leggiSondaggio, rispondiSondaggio, risultatiSondaggi, segnaSondaggio } 
 import { ErroreRichiesta, errore, json, leggiImpostazioni } from "./util.js";
 import {
   cambiaPassword,
+  confermaEmail,
   cookieSessione,
   creaSessione,
   creaUtente,
@@ -50,6 +51,7 @@ import {
   nuovoInvito,
   permesso,
   recuperaPassword,
+  rimandaConferma,
   sessionePiattaforma,
   verificaUtenteSessione,
 } from "./accesso.js";
@@ -164,6 +166,7 @@ async function gestisciApi(request, env, url, ctx) {
   // Account: scelta della password e recupero.
   if (p === "/api/accesso/imposta" && m === "POST") return impostaPassword(request, env);
   if (p === "/api/accesso/recupera" && m === "POST") return recuperaPassword(request, env);
+  if (p === "/api/accesso/conferma" && m === "POST") return confermaEmail(request, env);
   if (p === "/api/registrati" && m === "GET") return infoIscrizione(env);
   if (p === "/api/registrati" && m === "POST") return iscriviRistorante(request, env, ctx);
 
@@ -178,7 +181,8 @@ async function gestisciApi(request, env, url, ctx) {
   if (!r) r = await ristorantePubblico(request, url, env);
   if (!r || r.stato === "disattivato") return errore("Ristorante non trovato.", 404);
   // Un ristorante sospeso non riceve prenotazioni né ordini; chi ha un link personale può ancora consultarlo.
-  if (!operativo(r) && !(conLink && m === "GET") && !p.startsWith("/api/media/")) {
+  // Lo stesso vale per chi si è iscritto dal sito e non ha ancora confermato l'email.
+  if ((!operativo(r) || r.email_da_confermare) && !(conLink && m === "GET") && !p.startsWith("/api/media/")) {
     return errore("Le prenotazioni online di questo ristorante non sono disponibili al momento. Contatta direttamente il locale.", 503, {
       sospeso: true,
     });
@@ -234,7 +238,7 @@ async function apiGestione(request, env, url, ctx) {
   // Account sospeso o prova finita: si può consultare tutto ma non modificare (l'assistenza sì).
   // Restano possibili il cambio password e l'attivazione dell'abbonamento, che riattiva l'account.
   const sola = !operativo(r) && !s.a;
-  if (sola && m !== "GET" && m !== "HEAD" && p !== "/api/admin/password" && !p.startsWith("/api/admin/abbonamento/")) {
+  if (sola && m !== "GET" && m !== "HEAD" && p !== "/api/admin/password" && p !== "/api/admin/conferma-email" && !p.startsWith("/api/admin/abbonamento/")) {
     return errore("L'account è sospeso: puoi consultare i dati ma non modificarli. Contatta l'assistenza per riattivarlo.", 403);
   }
   const env2 = await contesto(env, r, url.origin);
@@ -256,10 +260,12 @@ async function apiGestione(request, env, url, ctx) {
         piano: PIANI[r.piano]?.nome ?? r.piano,
         moduli: [...env2.MODULI],
         indirizzo: indirizzoRistorante(env, r, url.origin),
+        email_da_confermare: Boolean(r.email_da_confermare),
       },
     });
   }
   if (p === "/api/admin/password" && m === "POST") return cambiaPassword(request, env, utente);
+  if (p === "/api/admin/conferma-email" && m === "POST") return rimandaConferma(env, r, url.origin);
   if (p === "/api/admin/utenti" && m === "GET") return json({ utenti: await elencoUtenti(env, r.id), io: utente.id });
   if (p === "/api/admin/utenti" && m === "POST") {
     const corpo = await request.json().catch(() => ({}));
