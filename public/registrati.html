@@ -32,6 +32,7 @@
 
   <main class="prenota">
     <form id="modulo" novalidate>
+      <p class="aiuto">I campi con <span class="obbligatorio">*</span> sono obbligatori.</p>
       <fieldset>
         <legend>Scegli il piano da provare</legend>
         <div id="piani" class="piani" role="radiogroup" aria-label="Piano"></div>
@@ -41,10 +42,10 @@
       <fieldset>
         <legend>Il tuo locale</legend>
         <div class="campi">
-          <label class="largo">Nome del ristorante
+          <label class="largo">Nome del ristorante <span class="obbligatorio" aria-hidden="true">*</span>
             <input name="nome_locale" required maxlength="80" autocomplete="organization" placeholder="Trattoria da Mario">
           </label>
-          <label>Il tuo nome e cognome
+          <label>Il tuo nome e cognome <span class="obbligatorio" aria-hidden="true">*</span>
             <input name="nome" required maxlength="80" autocomplete="name">
           </label>
           <label>Telefono
@@ -56,10 +57,10 @@
       <fieldset>
         <legend>Il tuo accesso</legend>
         <div class="campi">
-          <label>Email
+          <label>Email <span class="obbligatorio" aria-hidden="true">*</span>
             <input name="email" type="email" required autocomplete="email">
           </label>
-          <label>Password
+          <label>Password <span class="obbligatorio" aria-hidden="true">*</span>
             <input name="password" type="password" required minlength="10" autocomplete="new-password">
             <span class="aiuto">Almeno 10 caratteri.</span>
           </label>
@@ -71,7 +72,7 @@
 
       <label class="spunta">
         <input type="checkbox" name="consenso" required>
-        <span id="testo-consenso">Accetto le condizioni del servizio e il trattamento dei miei dati per attivare l'account.</span>
+        <span id="testo-consenso">Accetto le condizioni del servizio e il trattamento dei miei dati per attivare l'account.</span> <span class="obbligatorio" aria-hidden="true">*</span>
       </label>
       <p id="errore" class="messaggio" role="alert" hidden></p>
       <button id="invia" class="azione" type="submit">Crea il mio account gratis</button>
