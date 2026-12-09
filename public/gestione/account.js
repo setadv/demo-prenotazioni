@@ -149,13 +149,14 @@ export async function vistaAccount(contenitore) {
     const collega = h("button", { type: "button", class: "azione compatta", onclick: (e) => vaiA("/api/admin/stripe/collega", e.target) }, st.collegato ? "Completa i dati su Stripe" : "Collega Stripe");
     const dashboard = h("button", { type: "button", class: "secondario", onclick: (e) => vaiA("/api/admin/stripe/dashboard", e.target) }, "Apri la dashboard Stripe");
     const stato = (attivo, si, no) => h("dd", {}, attivo ? `✓ ${si}` : no);
+    const guida = h("a", { class: "secondario pulsante-link", href: "/guida-stripe", target: "_blank", rel: "noopener" }, "Guida passo passo");
     if (!st.disponibile) {
       pagamenti.replaceChildren(h("p", { class: "legenda" }, "I pagamenti online con Stripe non sono ancora attivi sulla piattaforma. Per ora gli ordini si pagano al ritiro o alla consegna."));
     } else if (!st.collegato) {
       pagamenti.replaceChildren(
         h("p", {}, "Collega un account Stripe per incassare online gli ordini da asporto e le gift card. I clienti pagano direttamente il tuo ristorante; le commissioni di Stripe sono a carico tuo, TavoloQui non trattiene nulla."),
         h("p", { class: "legenda" }, "Ti servono i dati dell'attività, un documento del titolare e l'IBAN per gli accrediti. Ci vogliono pochi minuti."),
-        h("div", { class: "pulsanti-dialogo" }, collega),
+        h("div", { class: "pulsanti-dialogo" }, guida, collega),
       );
     } else {
       pagamenti.replaceChildren(
@@ -169,7 +170,7 @@ export async function vistaAccount(contenitore) {
         st.pagamenti && !st.da_completare
           ? h("p", { class: "legenda" }, "Dalla dashboard Stripe vedi incassi e accrediti e fai i rimborsi.")
           : h("p", { class: "legenda" }, "Stripe attiva i pagamenti dopo aver verificato i dati. Se mancano informazioni, completale con il pulsante qui sotto."),
-        h("div", { class: "pulsanti-dialogo" }, st.pagamenti && !st.da_completare ? null : collega, dashboard),
+        h("div", { class: "pulsanti-dialogo" }, st.pagamenti && !st.da_completare ? null : guida, st.pagamenti && !st.da_completare ? null : collega, dashboard),
       );
     }
     if (ritorno === "fatto") avviso(st.pagamenti ? "Stripe è collegato: i pagamenti online sono attivi." : "Dati inviati a Stripe. I pagamenti si attivano appena Stripe completa la verifica.");
