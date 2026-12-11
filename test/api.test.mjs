@@ -803,6 +803,41 @@ test("il CRM registra consenso, etichette e compleanno ed esporta i segmenti", a
   assert.equal((await chiama("/api/admin/clienti.csv")).status, 401);
 });
 
+test("il promemoria parte via email il giorno prima, una volta sola", async () => {
+  const data = sposta(oggiRoma(), 2);
+  const cron = async (giorno, ora) => {
+    const r = await fetch(`${BASE}/cdn-cgi/handler/scheduled?time=${Date.parse(`${giorno}T${ora}:00Z`)}`);
+    assert.equal(r.status, 200);
+    await new Promise((f) => setTimeout(f, 800));
+  };
+  const crea = (dati) =>
+    admin("/api/admin/prenotazioni", { method: "POST", body: { data, ora: "12:30", persone: 2, origine: "telefono", ...dati } }).then((r) => r.json());
+  const una = await crea({ nome: "Pia Domani", telefono: "333 7780001", email: "domani@esempio.it", canale: "whatsapp", lingua: "en" });
+  const annullata = await crea({ nome: "Ugo Annulla", email: "ugo@esempio.it", telefono: "333 7780002", canale: "email" });
+  await admin(`/api/admin/prenotazioni/${annullata.id}`, { method: "PATCH", body: { stato: "annullata" } });
+  const di = (a) => inviati.filter((v) => v.json?.to?.[0] === a && /Reminder|Promemoria/.test(v.json.subject));
+  await cron(sposta(data, -2), "10:00");
+  await cron(sposta(data, -1), "06:00");
+  assert.equal(di("domani@esempio.it").length, 0, "né due giorni prima né di notte");
+
+  // Spento dalle impostazioni non parte; riacceso sì.
+  const conf = await (await admin("/api/admin/configurazione")).json();
+  const promemoria = (v) => admin("/api/admin/configurazione", { method: "PUT", body: { ...conf, impostazioni: { ...conf.impostazioni, promemoria_automatici: v } } });
+  assert.equal((await promemoria(false)).status, 200);
+  await cron(sposta(data, -1), "10:00");
+  assert.equal(di("domani@esempio.it").length, 0);
+  await promemoria(true);
+  await cron(sposta(data, -1), "10:00");
+  await cron(sposta(data, -1), "10:15");
+  assert.equal(di("domani@esempio.it").length, 1, "una volta sola");
+  assert.equal(di("ugo@esempio.it").length, 0, "non a chi ha annullato");
+  const email = di("domani@esempio.it")[0].json;
+  assert.match(email.subject, /^Reminder/);
+  assert.match(email.text, new RegExp(`/prenotazione\\S*#id=${una.id}&t=`));
+  assert.match(email.html, /View or cancel/);
+  await admin(`/api/admin/prenotazioni/${una.id}`, { method: "PATCH", body: { stato: "annullata" } });
+});
+
 test("la richiesta di recensione parte una volta dopo la visita, anche su WhatsApp", async () => {
   const conf = await (await admin("/api/admin/configurazione")).json();
   assert.equal(conf.canali.whatsapp, false);
