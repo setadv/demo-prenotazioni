@@ -5,6 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tavoloqui: prenotazioni online per il tuo ristorante</title>
   <meta name="description" content="Prenotazioni online senza commissioni, menù con QR, recensioni e WhatsApp per il tuo ristorante. Da 9 € al mese, prova gratuita di 30 giorni.">
+  <link rel="canonical" href="https://www.tavoloqui.it/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:site_name" content="tavoloqui">
+  <meta property="og:url" content="https://www.tavoloqui.it/">
+  <meta property="og:title" content="Il tuo ristorante, prenotabile online da oggi">
+  <meta property="og:description" content="Prenotazioni senza commissioni e menù con QR, da 9 € al mese. 30 giorni di prova gratis, senza carta di credito.">
+  <meta property="og:image" content="https://www.tavoloqui.it/anteprima.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="tavoloqui: il tuo ristorante, prenotabile online da oggi">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "tavoloqui",
+    "url": "https://www.tavoloqui.it/",
+    "image": "https://www.tavoloqui.it/anteprima.jpg",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "it",
+    "description": "Prenotazioni online, menù con QR e gestione dei tavoli per ristoranti, senza commissioni sui coperti.",
+    "offers": [
+      { "@type": "Offer", "name": "Base", "price": "9.00", "priceCurrency": "EUR" },
+      { "@type": "Offer", "name": "Pro", "price": "14.00", "priceCurrency": "EUR" },
+      { "@type": "Offer", "name": "Completo", "price": "19.00", "priceCurrency": "EUR" }
+    ],
+    "provider": { "@type": "Organization", "name": "SETADV di Scarano Silvano Saverio", "telephone": "+393939385758", "email": "assistenza@tavoloqui.it" }
+  }
+  </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <style>
@@ -50,7 +81,33 @@
     }
     @media (min-width: 860px) {
       .apertura .contenitore { grid-template-columns: 1.05fr 1fr; }
+      .telefoni { grid-template-columns: 1fr auto; }
     }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    header nav { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.4rem; }
+    header nav a { text-decoration: none; }
+    @media (max-width: 640px) { header nav a:not(.accedi) { display: none; } }
+    .apertura .nota { margin: 1rem 0 0; font-size: .95rem; }
+    .schermate { background: var(--menta); padding: 4rem 0; }
+    .schermate h2 { font-size: 1.9rem; margin: 0 0 .5rem; color: var(--verde-scuro); }
+    .schermate .intro { color: var(--grigio); margin: 0 0 2rem; max-width: 60ch; }
+    .schermate figure { margin: 0; }
+    .schermate figcaption { margin-top: .9rem; color: var(--grigio); }
+    .schermate figcaption strong { color: var(--notte); }
+    .schermate img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 12px 30px rgba(16, 35, 28, .15); }
+    .pannello { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 2rem; }
+    .telefoni { display: grid; gap: 2.5rem; align-items: center; margin-top: 3.5rem; }
+    .telefoni h3 { margin: 0 0 .75rem; font: 600 1.5rem/1.2 Georgia, "Times New Roman", serif; color: var(--verde-scuro); }
+    .telefoni p { color: var(--grigio); max-width: 46ch; }
+    .telefoni .coppia { display: flex; gap: 1.25rem; }
+    .telefoni .coppia img { width: calc(50% - .625rem); max-width: 240px; border: 6px solid var(--notte); border-radius: 26px; }
+    .domande { padding: 0 0 4rem; }
+    .domande h2 { font-size: 1.9rem; margin: 0 0 1.5rem; color: var(--verde-scuro); }
+    .domande details { border-top: 1px solid #d5e4db; }
+    .domande details:last-of-type { border-bottom: 1px solid #d5e4db; }
+    .domande summary { padding: 1rem 0; font-weight: 600; cursor: pointer; }
+    .domande details p { margin: 0 0 1.25rem; color: var(--grigio); max-width: 68ch; }
     footer .contatti { display: flex; flex-wrap: wrap; gap: 1rem; }
     footer .legale { flex-basis: 100%; font-size: .8rem; }
     .vantaggi { padding: 4rem 0; }
@@ -59,7 +116,7 @@
     .griglia li { border-top: 4px solid var(--corallo); padding-top: 1rem; }
     .griglia strong { display: block; font-size: 1.1rem; margin-bottom: .3rem; }
     .griglia span { color: var(--grigio); }
-    .prezzi { padding: 0 0 4rem; }
+    .prezzi { padding: 4rem 0; }
     .prezzi h2 { font-size: 1.9rem; margin: 0 0 .5rem; color: var(--verde-scuro); }
     .prezzi .intro { color: var(--grigio); margin: 0 0 2rem; }
     .piani { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
@@ -84,7 +141,12 @@
   <header>
     <div class="contenitore">
       <a href="/"><img src="logo.svg" alt="tavoloqui" width="170" height="38"></a>
-      <a class="accedi" href="https://app.tavoloqui.it/admin">Accedi</a>
+      <nav aria-label="Menu">
+        <a href="#demo">Demo</a>
+        <a href="#prezzi">Prezzi</a>
+        <a href="#domande">Domande</a>
+        <a class="accedi" href="https://app.tavoloqui.it/admin">Accedi</a>
+      </nav>
     </div>
   </header>
 
@@ -96,7 +158,7 @@
         <p>Prenotazioni senza commissioni sui coperti, menù con QR, conferme automatiche e più recensioni. Tutto in un solo pannello.</p>
         <div class="azioni">
           <a class="pulsante principale" href="https://app.tavoloqui.it/registrati">Prova gratis per 30 giorni</a>
-          <a class="pulsante secondario" href="https://app.tavoloqui.it/admin">Sei già cliente? Accedi</a>
+          <a class="pulsante secondario" href="#demo">Prova la demo</a>
         </div>
         <p class="nota">Senza carta di credito. Pronto in due minuti. Poi da 9 € al mese.</p>
         </div>
@@ -120,6 +182,38 @@
       </div>
     </section>
 
+    <section class="schermate" id="demo">
+      <div class="contenitore">
+        <h2>Guarda com'è</h2>
+        <p class="intro">Tutte le prenotazioni in un pannello solo, dal computer, dal tablet o dal telefono.</p>
+        <div class="pannello">
+          <figure>
+            <img src="pannello-agenda.webp" alt="Agenda del giorno: prenotazioni in ordine di orario, con nome, persone, tavolo e conferma inviata" width="1920" height="1290" loading="lazy">
+            <figcaption><strong>L'agenda.</strong> Chi arriva, a che ora e a quale tavolo.</figcaption>
+          </figure>
+          <figure>
+            <img src="pannello-sala.webp" alt="Mappa della sala con i tavoli liberi e quelli occupati alle 20:45" width="1920" height="1290" loading="lazy">
+            <figcaption><strong>La sala.</strong> I tavoli liberi e occupati, ora per ora.</figcaption>
+          </figure>
+        </div>
+        <div class="telefoni">
+          <div>
+            <h3>Provala come un tuo cliente</h3>
+            <p>L'Osteria del Melograno è un ristorante inventato: guarda il menù, scegli un tavolo e prenota. Usa dati di fantasia.</p>
+            <div class="azioni">
+              <a class="pulsante principale" href="https://melograno.tavoloqui.it/">Prova a prenotare</a>
+              <a class="pulsante secondario" href="https://melograno.tavoloqui.it/menu">Guarda il menù</a>
+            </div>
+            <p class="nota">Vuoi vedere il pannello dal vivo? <a href="https://wa.me/393939385758?text=Ciao%2C%20vorrei%20vedere%20il%20pannello%20di%20tavoloqui">Scrivici su WhatsApp</a>.</p>
+          </div>
+          <div class="coppia">
+            <img src="cliente-prenota.webp" alt="Pagina di prenotazione sul telefono: scelta delle persone e del giorno" width="780" height="1600" loading="lazy">
+            <img src="cliente-menu.webp" alt="Menù online sul telefono, con prezzi e allergeni" width="780" height="1600" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="prezzi" id="prezzi">
       <div class="contenitore">
         <h2>Prezzi chiari, senza commissioni</h2>
@@ -138,7 +232,7 @@
             <a class="pulsante secondario" href="https://app.tavoloqui.it/registrati?piano=base">Prova Base</a>
           </div>
           <div class="piano consigliato">
-            <span class="etichetta">Il più scelto</span>
+            <span class="etichetta">Consigliato</span>
             <h3>Pro</h3>
             <p class="prezzo">14 € <small>al mese</small></p>
             <p class="annuale">oppure 140 € all'anno: 2 mesi gratis</p>
@@ -163,6 +257,48 @@
           </div>
         </div>
         <p class="nota">Prezzi finali, senza IVA (regime forfettario).</p>
+      </div>
+    </section>
+
+    <section class="domande" id="domande">
+      <div class="contenitore">
+        <h2>Domande frequenti</h2>
+        <details>
+          <summary>Serve la carta di credito per la prova?</summary>
+          <p>No. Ti iscrivi con l'email e usi tutte le funzioni del piano scelto per 30 giorni.</p>
+        </details>
+        <details>
+          <summary>Cosa succede quando finisce la prova?</summary>
+          <p>Se attivi l'abbonamento continui come prima. Se non lo attivi, la pagina di prenotazione si ferma e non paghi nulla: i tuoi dati restano consultabili dal pannello.</p>
+        </details>
+        <details>
+          <summary>Ci sono commissioni sulle prenotazioni?</summary>
+          <p>No, mai. Paghi solo il canone del piano. Se incassi online ordini o gift card, i soldi arrivano sul tuo conto Stripe e le commissioni sono quelle di Stripe.</p>
+        </details>
+        <details>
+          <summary>Devo avere un sito?</summary>
+          <p>No. Ricevi una pagina con il tuo indirizzo, per esempio tuoristorante.tavoloqui.it, da mettere su Google, sui social e su WhatsApp. Se hai già un sito, aggiungi il link.</p>
+        </details>
+        <details>
+          <summary>Devo installare qualcosa?</summary>
+          <p>No. Funziona dal browser su telefono, tablet e computer, sia per te sia per i tuoi clienti.</p>
+        </details>
+        <details>
+          <summary>Di chi sono i dati dei clienti?</summary>
+          <p>Tuoi. Li vedi nelle schede clienti e li esporti quando vuoi in un file che si apre con Excel.</p>
+        </details>
+        <details>
+          <summary>Posso disdire quando voglio?</summary>
+          <p>Sì, da solo, dalla pagina Account. L'abbonamento resta attivo fino alla fine del periodo già pagato.</p>
+        </details>
+        <details>
+          <summary>Ricevo la fattura?</summary>
+          <p>Sì, la fattura elettronica. I prezzi sono finali, senza IVA (regime forfettario).</p>
+        </details>
+        <details>
+          <summary>Mi aiutate a partire?</summary>
+          <p>Sì. Scrivici su WhatsApp o chiamaci al 393 938 5758: ti aiutiamo a impostare orari, tavoli e menù.</p>
+        </details>
       </div>
     </section>
 
