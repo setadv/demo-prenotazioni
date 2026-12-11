@@ -490,6 +490,7 @@ export async function eliminaRistorante(request, env, id, superadmin) {
   // Se Stripe non conferma che gli addebiti sono fermi, non si cancella: dopo non si saprebbe più a chi appartengono.
   await fermaAbbonamenti(env, r);
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM avvisi_prova WHERE ristorante_id = ?").bind(id),
     env.DB.prepare("DELETE FROM ordini_righe WHERE ordine_id IN (SELECT id FROM ordini WHERE ristorante_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM gift_card_movimenti WHERE gift_card_id IN (SELECT id FROM gift_card WHERE ristorante_id = ?)").bind(id),
     ...TABELLE_RISTORANTE.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE ristorante_id = ?`).bind(id)),

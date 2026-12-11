@@ -185,6 +185,7 @@ before(async () => {
       "--var", `STRIPE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/stripe`,
       "--var", "STRIPE_PIATTAFORMA_KEY:sk_test_piattaforma", "--var", `STRIPE_PIATTAFORMA_WEBHOOK_SECRET:${SEGRETO_PIATTAFORMA}`,
       "--var", "SUPERADMIN_EMAIL:super@esempio.it", "--var", "EMAIL_RISPONDI_A:assistenza@esempio.it",
+      "--var", "SITO_URL:https://app.esempio.it",
       "--var", `TRADUZIONE_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/traduci`,
     ],
     { stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } },
@@ -1601,6 +1602,50 @@ test("un ristorante si iscrive da solo e parte in prova", async () => {
   assert.equal((await (await piattaforma("/api/piattaforma/ristoranti")).json()).ristoranti.length, prima);
   const registro = await (await piattaforma("/api/piattaforma/registro")).json();
   assert.ok(registro.registro.some((x) => x.azione === "iscrizione" && /Osteria Nuova, piano Pro/.test(x.dettaglio)));
+});
+
+test("il titolare riceve gli avvisi di fine prova, e non chi è già abbonato", async () => {
+  const { id } = (await (await piattaforma("/api/piattaforma/ristoranti")).json()).ristoranti.find((x) => x.slug === "osteria-nuova");
+  const fine = sposta(oggiRoma(), 30);
+  const cron = async (giorni, ora = "10:00") => {
+    const r = await fetch(`${BASE}/cdn-cgi/handler/scheduled?time=${Date.parse(`${sposta(fine, giorni)}T${ora}:00Z`)}`);
+    assert.equal(r.status, 200);
+    await new Promise((f) => setTimeout(f, 800));
+  };
+  const avvisi = () => inviati.filter((v) => /^(Prova di|La prova di)/.test(v.json?.subject ?? ""));
+  await cron(-8);
+  await cron(-7, "03:00");
+  assert.equal(avvisi().length, 0, "né troppo presto né di notte");
+  await cron(-7);
+  await cron(-7, "10:15");
+  await cron(-6);
+  assert.equal(avvisi().length, 1, "una volta sola, e non a chi non ha confermato l'email");
+  const primo = avvisi()[0].json;
+  assert.deepEqual([primo.to[0], primo.subject, primo.reply_to], ["lucia@nuova.it", "Prova di Osteria Nuova: mancano 7 giorni", "assistenza@esempio.it"]);
+  assert.match(primo.text, /Pro, 14 € al mese oppure 140 € all'anno/);
+  assert.match(primo.text, /non paghi nulla fino alla fine della prova/);
+  assert.match(primo.html, /href="https:\/\/app\.esempio\.it\/admin#account"/);
+  await cron(-3);
+  await cron(0);
+  await cron(1);
+  await cron(2);
+  await cron(10);
+  assert.deepEqual(avvisi().map((v) => v.json.subject).slice(1), ["Prova di Osteria Nuova: mancano 3 giorni", "La prova di Osteria Nuova è finita"]);
+  const registro = await (await piattaforma("/api/piattaforma/registro")).json();
+  assert.ok(JSON.stringify(registro).includes("avviso_prova"));
+
+  // Prova prolungata: si riparte.
+  assert.equal((await piattaforma(`/api/piattaforma/ristoranti/${id}/stato`, { method: "POST", body: { stato: "prova", giorni: 60 } })).status, 200);
+  await cron(23);
+  assert.equal(avvisi().length, 4);
+
+  // Chi si è abbonato durante la prova non riceve altro.
+  stripeFinto.abbonamento = { id: "sub_prova", customer: "cus_prova", status: "trialing", trial_end: Math.floor(Date.parse(`${sposta(fine, 30)}T21:00:00Z`) / 1000), metadata: { ristorante_id: id } };
+  assert.equal((await eventoStripe("customer.subscription.created", { id: "sub_prova" }, { segreto: SEGRETO_PIATTAFORMA })).status, 200);
+  await cron(27);
+  await cron(31);
+  assert.equal(avvisi().length, 4);
+  stripeFinto.abbonamento = null;
 });
 
 test("dopo il logout il cookie viene cancellato", async () => {

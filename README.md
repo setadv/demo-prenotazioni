@@ -162,11 +162,15 @@ L'email del ristorante non compare nelle pagine pubbliche. Le consegne e i rimba
 
 ### Limite di email
 
-Il cruscotto di `/piattaforma` mostra le email mandate oggi e nel mese rispetto a `LIMITE_EMAIL_GIORNO` e `LIMITE_EMAIL_MESE` (`wrangler.jsonc`, predefiniti 100 e 3000 come il piano gratuito di Resend; `0` = nessun limite). All'80% parte un avviso a `EMAIL_RISPONDI_A`. Giorni e mesi sono UTC, come per Resend. Le email mandate dalle Preview non sono contate. Cambiando piano su Resend, aggiorna i due valori.
+L'app conta le email mandate oggi e nel mese rispetto a `LIMITE_EMAIL_GIORNO` e `LIMITE_EMAIL_MESE` (`wrangler.jsonc`, predefiniti 100 e 3000 come il piano gratuito di Resend; `0` = nessun limite). All'80% parte un avviso a `EMAIL_RISPONDI_A`. Il consumo si controlla su Resend (pulsante «Controlla le email» nel cruscotto di `/piattaforma`). Giorni e mesi sono UTC, come per Resend. Le email mandate dalle Preview non sono contate. Cambiando piano su Resend, aggiorna i due valori.
 
 ## Promemoria
 
 Il giorno prima, tra le 10 e le 21, chi ha una prenotazione confermata e ha lasciato l'email riceve un promemoria con il link per annullare. Lo manda il Cron Trigger (quindi non nelle Preview). Non parte per chi ha prenotato il giorno stesso dell'invio, che ha appena ricevuto la conferma. Si spegne in Impostazioni, Messaggi. Ogni promemoria conta nel limite di invii di Resend.
+
+## Avvisi di fine prova
+
+Il titolare di un ristorante in prova riceve un'email 7 giorni prima della scadenza, una 3 giorni prima e una il giorno dopo la fine, con il link alla pagina Account per abbonarsi (`src/prova.js`). Li manda il Cron Trigger tra le 10 e le 18, una volta per scadenza: se la prova viene prolungata ripartono. Non li riceve chi ha già un abbonamento o non ha confermato l'email. Ogni invio compare nel Registro di `/piattaforma`.
 
 ## Richiesta di recensione
 
