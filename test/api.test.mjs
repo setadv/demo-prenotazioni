@@ -51,6 +51,10 @@ function billingFinto(req, voce, res) {
     return gia ? rispondi({ error: { code: "resource_already_exists" } }, 400) : rispondi({ id: voce.form.id });
   }
   if (percorso === "/stripe/v1/customers") return rispondi({ id: "cus_test_due" });
+  if (stripeFinto.guasto && query.includes("customer=")) return rispondi({ error: { message: "guasto" } }, 500);
+  if (percorso === "/stripe/v1/subscriptions") return rispondi({ data: stripeFinto.abbonamento ? [stripeFinto.abbonamento] : [] });
+  if (percorso.startsWith("/stripe/v1/subscriptions/") && req.method === "DELETE") stripeFinto.abbonamento = { ...stripeFinto.abbonamento, status: "canceled" };
+  if (percorso === "/stripe/v1/checkout/sessions" && req.method === "GET") return rispondi({ data: stripeFinto.aperte ?? [] });
   if (percorso.startsWith("/stripe/v1/subscriptions/")) return rispondi(stripeFinto.abbonamento);
   if (percorso === "/stripe/v1/billing_portal/configurations" && req.method === "GET") return rispondi({ data: stripeFinto.portali });
   if (percorso.startsWith("/stripe/v1/billing_portal/configurations")) {
@@ -1438,11 +1442,35 @@ test("sospensione, assistenza, esportazione e cancellazione", async () => {
   assert.equal("integrazioni" in dati.ristorante, false);
 
   assert.equal((await piattaforma(percorso, { method: "DELETE", body: { conferma: "trattoria-due" } })).status, 409, "prima va disattivato");
-  await piattaforma(`${percorso}/stato`, { method: "POST", body: { stato: "disattivato" } });
+
+  // Disattivare ferma l'abbonamento Stripe; se Stripe non risponde il ristorante resta com'era.
+  const annulli = () => inviati.filter((v) => v.metodo === "DELETE" && v.percorso.startsWith("/stripe/v1/subscriptions/"));
+  const disattiva = () => piattaforma(`${percorso}/stato`, { method: "POST", body: { stato: "disattivato" } });
+  stripeFinto.abbonamento = { id: "sub_test_nuovo", customer: "cus_test_due", status: "active", metadata: { ristorante_id: ristorante2.id } };
+  stripeFinto.aperte = [{ id: "cs_aperta" }];
+  stripeFinto.guasto = true;
+  assert.equal((await disattiva()).status, 502);
+  assert.equal((await (await piattaforma(percorso)).json()).ristorante.stato, "attivo");
+  stripeFinto.guasto = false;
+  assert.equal((await disattiva()).status, 200);
+  assert.deepEqual(annulli().map((v) => v.percorso), ["/stripe/v1/subscriptions/sub_test_nuovo"]);
+  assert.ok(inviati.some((v) => v.metodo === "POST" && v.percorso === "/stripe/v1/checkout/sessions/cs_aperta/expire"));
+  await eventoStripe("customer.subscription.deleted", { id: "sub_test_nuovo" }, { segreto: SEGRETO_PIATTAFORMA });
+  const spento = (await (await piattaforma(percorso)).json()).ristorante;
+  assert.deepEqual([spento.stato, spento.abbonamento_stato], ["disattivato", "canceled"], "il webhook non lo riporta a sospeso");
+  stripeFinto.aperte = [];
+
+  // Un abbonamento nato nel frattempo si ferma prima di cancellare; con Stripe guasto non si cancella nulla.
+  stripeFinto.abbonamento = { ...stripeFinto.abbonamento, id: "sub_test_tardivo", status: "trialing" };
+  stripeFinto.guasto = true;
+  assert.equal((await piattaforma(percorso, { method: "DELETE", body: { conferma: "trattoria-due" } })).status, 502);
+  assert.equal((await piattaforma(percorso)).status, 200, "il ristorante c'è ancora");
+  stripeFinto.guasto = false;
   assert.equal((await chiama("/api/ristorante?r=trattoria-due")).status, 404);
   assert.equal((await chiama("/api/admin/login", { method: "POST", headers: { "cf-connecting-ip": "10.70.4.1" }, body: { email: "anna@due.it", password: "una-password-lunga" } })).status, 403);
   assert.equal((await piattaforma(percorso, { method: "DELETE", body: { conferma: "sbagliato" } })).status, 400);
   assert.equal((await piattaforma(percorso, { method: "DELETE", body: { conferma: "trattoria-due" } })).status, 200);
+  assert.equal(annulli().at(-1).percorso, "/stripe/v1/subscriptions/sub_test_tardivo");
   assert.equal((await piattaforma(percorso)).status, 404);
   assert.equal((await (await piattaforma("/api/piattaforma/riepilogo")).json()).totale, 1);
 });

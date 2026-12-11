@@ -1,4 +1,5 @@
 import { creaUtente, elencoUtenti, modificaUtente, nuovoInvito, NOMI_RUOLI } from "./accesso.js";
+import { fermaAbbonamenti } from "./abbonamenti.js";
 import { MODULI, ORARI_INIZIALI, PIANI, TAVOLI_INIZIALI } from "./predefiniti.js";
 import {
   CHIAVI_INTEGRAZIONI,
@@ -413,12 +414,24 @@ export async function cambiaStato(request, env, id, superadmin) {
   await env.DB.prepare("UPDATE ristoranti SET stato = ?, motivo_sospensione = ?, prova_fino = ?, aggiornato_il = ? WHERE id = ?")
     .bind(corpo.stato, corpo.stato === "sospeso" ? motivo : "", provaFino, new Date().toISOString(), id)
     .run();
+  let fermati = 0;
+  if (corpo.stato === "disattivato") {
+    // Prima lo stato, poi Stripe: così il webhook della fine abbonamento trova l'account già disattivato e non lo tocca.
+    try {
+      fermati = await fermaAbbonamenti(env, r);
+    } catch (e) {
+      await env.DB.prepare("UPDATE ristoranti SET stato = ?, motivo_sospensione = ?, prova_fino = ? WHERE id = ?")
+        .bind(r.stato, r.motivo_sospensione, r.prova_fino, id)
+        .run();
+      throw e;
+    }
+  }
   const nomi = { prova: "in prova", attivo: "attivato", sospeso: "sospeso", disattivato: "disattivato" };
   await registra(env, {
     ristorante: id,
     autore: superadmin.nome,
     azione: `stato_${corpo.stato}`,
-    dettaglio: `${r.nome} ${nomi[corpo.stato]}${corpo.stato === "prova" ? ` fino al ${provaFino}` : ""}${motivo ? `: ${motivo}` : ""}`,
+    dettaglio: `${r.nome} ${nomi[corpo.stato]}${corpo.stato === "prova" ? ` fino al ${provaFino}` : ""}${motivo ? `: ${motivo}` : ""}${fermati ? ", abbonamento Stripe annullato" : ""}`,
   });
   return dettaglioRistorante(request, env, id);
 }
@@ -472,6 +485,8 @@ export async function eliminaRistorante(request, env, id, superadmin) {
   if (r.stato !== "disattivato") throw new ErroreRichiesta("Prima disattiva il ristorante, poi potrai cancellarlo.", 409);
   if (corpo.conferma !== r.slug) throw new ErroreRichiesta(`Per confermare scrivi l'indirizzo del ristorante: ${r.slug}`);
   if (id === "demo") throw new ErroreRichiesta("Il ristorante demo non si può cancellare.", 409);
+  // Se Stripe non conferma che gli addebiti sono fermi, non si cancella: dopo non si saprebbe più a chi appartengono.
+  await fermaAbbonamenti(env, r);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM ordini_righe WHERE ordine_id IN (SELECT id FROM ordini WHERE ristorante_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM gift_card_movimenti WHERE gift_card_id IN (SELECT id FROM gift_card WHERE ristorante_id = ?)").bind(id),

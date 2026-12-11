@@ -275,6 +275,28 @@ export async function portaleAbbonamento(env, { origine }) {
 }
 
 /**
+ * Ferma subito ogni addebito al ristorante: chiude le pagine di pagamento ancora aperte (che potrebbero creare un
+ * abbonamento più tardi) e annulla tutti gli abbonamenti in corso del suo cliente Stripe, senza rimborsi.
+ * Si cercano per cliente e non per l'id salvato: così si trovano anche quelli di cui non è arrivato il webhook.
+ * Se Stripe non risponde lancia un errore: chi chiama non deve proseguire.
+ */
+export async function fermaAbbonamenti(env, r) {
+  if (!r.stripe_cliente_id) return 0;
+  if (!connectDisponibile(env)) {
+    if (!inCorso(r.abbonamento_stato)) return 0;
+    throw new ErroreRichiesta("Il ristorante ha un abbonamento Stripe, ma Stripe non è configurato: annullalo prima dalla Dashboard di Stripe.", 409);
+  }
+  const q = (stato) => new URLSearchParams({ customer: r.stripe_cliente_id, status: stato, limit: "100" });
+  // Un cliente che Stripe non conosce più (cancellato a mano) non può avere addebiti.
+  const tollera = ["resource_missing"];
+  const pagine = await stripe(env, "GET", `/v1/checkout/sessions?${q("open")}`, null, { tollera });
+  for (const s of pagine.data ?? []) await stripe(env, "POST", `/v1/checkout/sessions/${s.id}/expire`);
+  const abbonamenti = ((await stripe(env, "GET", `/v1/subscriptions?${q("all")}`, null, { tollera })).data ?? []).filter((a) => inCorso(a.status));
+  for (const a of abbonamenti) await sincronizza(env, await stripe(env, "DELETE", `/v1/subscriptions/${a.id}`));
+  return abbonamenti.length;
+}
+
+/**
  * Evento del webhook della piattaforma senza account collegato: riguarda gli abbonamenti.
  * L'abbonamento si rilegge sempre da Stripe, così l'ordine di arrivo degli eventi non conta.
  */
