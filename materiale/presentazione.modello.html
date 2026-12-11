@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>tavoloqui: presentazione per i ristoranti</title>
+<style>
+  @font-face { font-family: Fraunces; src: url("../public/fonts/fraunces-latin-wght-normal.woff2"); font-weight: 100 900; }
+  @font-face { font-family: Inter; src: url("../public/fonts/inter-latin-wght-normal.woff2"); font-weight: 100 900; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; width: 210mm; height: 297mm; overflow: hidden; font: 10.5pt/1.45 Inter, sans-serif; color: #10231c; display: flex; flex-direction: column; }
+  h1, h2, .cifra { font-family: Fraunces, Georgia, serif; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  .testa { background: #14523f; color: #fff; padding: 11mm 15mm 42mm; }
+  .testa img { width: 44mm; display: block; margin-bottom: 6mm; }
+  h1 { font-size: 31pt; line-height: 1.1; max-width: 150mm; }
+  .testa p { font-size: 12.5pt; margin: 4mm 0 0; max-width: 145mm; color: #dcebe3; }
+  .schermo { display: block; width: 136mm; height: 71mm; object-fit: cover; object-position: top; margin: -38mm 0 0 15mm; border-radius: 2.5mm; box-shadow: 0 3mm 9mm rgba(16,35,28,.25); }
+  .foto { position: relative; }
+  .foto .tel { position: absolute; right: 17mm; top: -44mm; width: 41mm; height: 80mm; object-fit: cover; object-position: top; border: 1.3mm solid #10231c; border-radius: 5.5mm; box-shadow: 0 3mm 9mm rgba(16,35,28,.3); }
+  .punti { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 10mm; margin: 7mm 15mm 0; padding: 0; list-style: none; }
+  .punti li { border-left: 1mm solid #f06a4b; padding-left: 3.5mm; }
+  .punti strong { display: block; font-size: 11.5pt; }
+  .prezzi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 6mm 15mm 0; }
+  .prezzi div { background: #eaf3ee; border-radius: 2.5mm; padding: 4mm 4.5mm; }
+  .cifra { font-size: 19pt; color: #14523f; }
+  .cifra small { font: 400 9.5pt Inter; color: #4a5c54; }
+  .prezzi b { font-size: 11pt; }
+  .prezzi p { margin: 1mm 0 0; font-size: 9pt; color: #4a5c54; }
+  .piede { margin-top: auto; background: #10231c; color: #fff; padding: 6mm 15mm; display: flex; align-items: center; gap: 8mm; }
+  .qr { flex: none; width: 36mm; height: 36mm; background: #fff; border-radius: 2mm; overflow: hidden; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .piede h2 { font-size: 17pt; }
+  .piede p { margin: 1.2mm 0 0; color: #dcebe3; }
+  .piede .contatti { margin-left: auto; text-align: right; white-space: nowrap; }
+  .piede .contatti b { font-size: 13pt; color: #fff; }
+  .legale { font-size: 6.1pt; color: #4a5c54; text-align: center; padding: 1.8mm 10mm; }
+</style>
+</head>
+<body>
+  <div class="testa">
+    <img src="../public/marchio/logo-negativo.svg" alt="tavoloqui">
+    <h1>Il tuo ristorante, prenotabile online da oggi</h1>
+    <p>Prenotazioni senza commissioni, menù con QR e conferme automatiche. Tutto in un solo pannello.</p>
+  </div>
+  <div class="foto">
+    <img class="schermo" src="../vetrina/pannello-sala.webp" alt="">
+    <img class="tel" src="../vetrina/cliente-prenota.webp" alt="">
+  </div>
+  <ul class="punti">
+    <li><strong>Prenotazioni 24 ore su 24</strong>Da Google, dai social e dal tuo sito, anche quando sei chiuso.</li>
+    <li><strong>Meno tavoli vuoti</strong>Conferme automatiche e promemoria il giorno prima.</li>
+    <li><strong>Nessuna commissione</strong>Paghi solo il canone, non i coperti.</li>
+    <li><strong>I clienti restano tuoi</strong>Contatti e preferenze, da esportare quando vuoi.</li>
+  </ul>
+  <div class="prezzi">
+    <div><b>Base</b><div class="cifra" style="padding:0">9 € <small>al mese</small></div><p>Prenotazioni, mappa dei tavoli, menù con QR</p></div>
+    <div><b>Pro</b><div class="cifra" style="padding:0">14 € <small>al mese</small></div><p>Anche gift card, raccolta punti, WhatsApp assistito</p></div>
+    <div><b>Completo</b><div class="cifra" style="padding:0">19 € <small>al mese</small></div><p>Anche asporto, consegna e pagamenti online</p></div>
+  </div>
+  <div style="margin: 3.5mm 15mm 0; font-weight: 600;">30 giorni gratis, senza carta di credito. Disdici quando vuoi.</div>
+  <div class="piede">
+    <div class="qr"><!--QR--></div>
+    <div>
+      <h2>Provalo adesso</h2>
+      <p>Inquadra il codice e prenota<br>in un ristorante di prova.</p>
+    </div>
+    <div class="contatti">
+      <b>393 938 5758</b>
+      <p>telefono e WhatsApp</p>
+      <p>www.tavoloqui.it</p>
+    </div>
+  </div>
+  <div class="legale">tavoloqui è un marchio di SETADV di Scarano Silvano Saverio · Via Monsignor Pascarella 42, 81023 Cervino (CE) · P. IVA 04463250615 · Prezzi finali, senza IVA (regime forfettario)</div>
+</body>
+</html>

@@ -716,7 +716,7 @@ label.piccola, legend.piccola { font-size: .85rem; color: var(--grigio); font-we
 .gruppo-integrazioni .campi { margin-top: .5rem; }
 .collegamento { margin-top: .25rem; padding: 0; color: var(--melograno); background: none; border: 0; text-decoration: underline; font-size: .88rem; justify-self: start; }
 .collegamento.pericolo { color: var(--melograno-scuro); }
-.chi { color: #d6e6dd; font-size: .9rem; }
+.barra .chi { color: #d6e6dd; font-size: .9rem; }
 .piattaforma .barra { background: #2a2140; }
 .piattaforma .menu a[aria-current="page"] { color: #2a2140; background: #e6e0f2; }
 .blocco code { padding: .1rem .3rem; background: var(--celadon); border-radius: 3px; font-size: .85rem; overflow-wrap: anywhere; }
