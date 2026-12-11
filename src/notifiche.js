@@ -164,7 +164,7 @@ const sostituisci = (modello, valori) => modello.replace(/\{(\w+)\}/g, (tutto, k
 
 /** Testo pronto del messaggio, nella lingua della prenotazione. */
 export function componiMessaggio(tipo, imp, p, extra = {}) {
-  const chiave = { recensione: "messaggio_recensione", sondaggio: "messaggio_sondaggio" }[tipo] ?? "messaggio_conferma";
+  const chiave = { promemoria: "messaggio_promemoria", recensione: "messaggio_recensione", sondaggio: "messaggio_sondaggio" }[tipo] ?? "messaggio_conferma";
   return sostituisci(modelloIn(imp, chiave, p.lingua), valoriMessaggio(imp, p, extra));
 }
 
@@ -178,6 +178,7 @@ export function linguaWhatsApp(env, lingua) {
 }
 
 const PULSANTI = {
+  promemoria: { it: "Vedi o annulla", en: "View or cancel", de: "Ansehen oder stornieren", fr: "Voir ou annuler", es: "Ver o cancelar" },
   conferma: { it: "Vedi la prenotazione", en: "View your booking", de: "Reservierung ansehen", fr: "Voir la réservation", es: "Ver la reserva" },
   recensione: { it: "Lascia una recensione", en: "Leave a review", de: "Bewertung schreiben", fr: "Laisser un avis", es: "Dejar una reseña" },
   sondaggio: { it: "Rispondi al sondaggio", en: "Take the survey", de: "Zur Umfrage", fr: "Répondre au sondage", es: "Responder a la encuesta" },
@@ -441,6 +442,51 @@ export async function elaboraRecensioni(env, origineRichiesta = null) {
     return inviate;
   } catch (e) {
     console.error("Messaggi dopo la visita non elaborati", e);
+    return 0;
+  }
+}
+
+/**
+ * Promemoria via email il giorno prima, con il link per annullare: solo prenotazioni confermate di clienti con l'email.
+ * Parte tra le 10 e le 21 (ora di Roma). Chi ha prenotato oggi per domani ha appena ricevuto la conferma: niente promemoria.
+ * Una volta sola; se però la prenotazione viene spostata a un altro giorno, il promemoria riparte per la nuova data.
+ * Gira ogni 15 minuti (Cron Trigger).
+ */
+export async function elaboraPromemoria(env, quando = new Date()) {
+  try {
+    if (!canaliAttivi(env).email) return 0;
+    const adesso = oraRoma(quando);
+    if (adesso.minuti < 10 * 60 || adesso.minuti >= 21 * 60) return 0;
+    const imp = await leggiImpostazioni(env);
+    const origine = origineSito(env, imp);
+    if (!imp.promemoria_automatici || !origine) return 0;
+    const recente = new Date(quando.getTime() - 36 * 3600000).toISOString();
+    const { results } = await env.DB.prepare(
+      `SELECT p.id, p.codice, p.data, p.ora, p.persone, p.nome, p.email, p.lingua, p.creata_il
+       FROM prenotazioni_v2 p
+       WHERE p.ristorante_id = ?1 AND p.stato = 'confermata' AND p.data = ?2 AND p.email <> ''
+         AND NOT EXISTS (SELECT 1 FROM notifiche n WHERE n.prenotazione_id = p.id AND n.tipo = 'promemoria' AND n.creata_il > ?3)
+       ORDER BY p.inizio_min`,
+    )
+      .bind(env.RID, spostaData(adesso.data, 1), recente)
+      .all();
+    let inviati = 0;
+    for (const p of results.filter((r) => oraRoma(new Date(r.creata_il)).data !== adesso.data).slice(0, 30)) {
+      // Si prenota l'invio in un'unica istruzione: due esecuzioni contemporanee non mandano due promemoria.
+      const presa = await env.DB.prepare(
+        `INSERT INTO notifiche (prenotazione_id, canale, esito, dettaglio, creata_il, tipo, ristorante_id)
+         SELECT ?1, 'email', 'da_inviare', 'In preparazione', ?2, 'promemoria', ?3
+         WHERE NOT EXISTS (SELECT 1 FROM notifiche WHERE prenotazione_id = ?1 AND tipo = 'promemoria' AND creata_il > ?4)`,
+      )
+        .bind(p.id, new Date().toISOString(), env.RID, recente)
+        .run();
+      if (!presa.meta.changes) continue;
+      const link = await linkPrenotazione(env, origine, p.id, p.lingua);
+      if (await invia(env, imp, { ...p, canale: "email", telefono: "" }, "promemoria", { link })) inviati += 1;
+    }
+    return inviati;
+  } catch (e) {
+    console.error("Promemoria non elaborati", e);
     return 0;
   }
 }

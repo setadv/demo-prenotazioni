@@ -160,6 +160,10 @@ Chi le riceve e a chi risponde:
 
 L'email del ristorante non compare nelle pagine pubbliche. Le consegne e i rimbalzi si controllano in Resend › Logs.
 
+## Promemoria
+
+Il giorno prima, tra le 10 e le 21, chi ha una prenotazione confermata e ha lasciato l'email riceve un promemoria con il link per annullare. Lo manda il Cron Trigger (quindi non nelle Preview). Non parte per chi ha prenotato il giorno stesso dell'invio, che ha appena ricevuto la conferma. Si spegne in Impostazioni, Messaggi. Ogni promemoria conta nel limite di invii di Resend.
+
 ## Richiesta di recensione
 
 In Impostazioni si inserisce il link per le recensioni (per Google: Profilo dell'attività, Chiedi recensioni). Qualche ora dopo la fine del pasto, le prenotazioni segnate come Arrivati ricevono un solo messaggio con il link, sul canale scelto dal cliente. Non si usa l'SMS se il cliente non l'ha scelto. Il controllo gira ogni 15 minuti con un Cron Trigger e anche quando il gestore apre l'agenda, così funziona pure nelle Preview. Tutti ricevono lo stesso link: le regole di Google vietano di invitare solo i clienti soddisfatti.

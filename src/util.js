@@ -163,6 +163,7 @@ const NUMERICHE = new Set([
   "giorni_prenotabili",
   "max_persone_online",
   "conferma_automatica",
+  "promemoria_automatici",
   "recensioni_automatiche",
   "recensione_dopo_ore",
   "recensione_dopo_arrivo_ore",

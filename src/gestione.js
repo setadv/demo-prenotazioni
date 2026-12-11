@@ -418,6 +418,8 @@ export async function salvaConfigurazione(request, env) {
     max_persone_online: intero(i.max_persone_online, 1, 30, "Persone massime online"),
     conferma_automatica: i.conferma_automatica ? 1 : 0,
     messaggio_conferma: testo(i.messaggio_conferma, 600, { min: 20, campo: "Il messaggio di conferma" }),
+    // Una pagina del pannello rimasta aperta da prima non manda questa voce: in quel caso resta attivo.
+    promemoria_automatici: (i.promemoria_automatici ?? true) ? 1 : 0,
     link_recensioni: linkRecensioni(i.link_recensioni),
     recensioni_automatiche: i.recensioni_automatiche ? 1 : 0,
     recensione_dopo_ore: intero(i.recensione_dopo_ore ?? 2, 1, 72, "Ore dopo la fine del pasto"),

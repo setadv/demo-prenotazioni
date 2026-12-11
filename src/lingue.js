@@ -137,6 +137,13 @@ export function dataIn(lingua, iso) {
 }
 
 const OGGETTI = {
+  promemoria: {
+    it: "Promemoria: la tua prenotazione da {r}",
+    en: "Reminder: your booking at {r}",
+    de: "Erinnerung: Ihre Reservierung im {r}",
+    fr: "Rappel : votre réservation chez {r}",
+    es: "Recordatorio: tu reserva en {r}",
+  },
   conferma: {
     it: "Prenotazione confermata da {r}",
     en: "Booking confirmed at {r}",

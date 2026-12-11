@@ -431,6 +431,12 @@ export async function vistaImpostazioni(contenitore) {
         h("textarea", { name: "messaggio_conferma", rows: 4, maxlength: 600, value: conf.impostazioni.messaggio_conferma ?? "" }),
         h("span", { class: "aiuto" }, "Puoi usare: {nome}, {ristorante}, {persone}, {data}, {ora}, {codice}, {link}, {telefono}, {indirizzo}. Lascia {link}: serve al cliente per vedere o annullare."),
       ),
+      h(
+        "label",
+        { class: "spunta" },
+        h("input", { type: "checkbox", name: "promemoria_automatici", checked: Boolean(conf.impostazioni.promemoria_automatici) }),
+        h("span", {}, "Manda un promemoria via email il giorno prima, con il link per annullare. Lo ricevono i clienti con prenotazione confermata che hanno lasciato l'email."),
+      ),
       traduzioni("Messaggio per i clienti stranieri", "messaggio_conferma", conf.impostazioni, {
         aiuto: "Il cliente riceve il messaggio nella lingua in cui ha prenotato, con data e numero di persone scritti nella sua lingua. Il testo qui sotto è già tradotto: se cambi quello italiano, aggiorna anche questi. Lascia i segnaposto tra graffe come sono, per esempio {nome} e {link}.",
       }),
@@ -648,6 +654,7 @@ export async function vistaImpostazioni(contenitore) {
         max_persone_online: Number(f.get("max_persone_online")),
         conferma_automatica: f.get("conferma_automatica") === "on",
         messaggio_conferma: f.get("messaggio_conferma"),
+        promemoria_automatici: f.get("promemoria_automatici") === "on",
         link_recensioni: f.get("link_recensioni"),
         recensioni_automatiche: f.get("recensioni_automatiche") === "on",
         recensione_dopo_ore: Number(f.get("recensione_dopo_ore")),

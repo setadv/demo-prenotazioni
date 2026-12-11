@@ -18,7 +18,7 @@ import { annullaPrenotazione, disponibilita, infoRistorante, leggiPrenotazione, 
 import { dettaglioCliente, elencoClienti, esportaClienti, modificaCliente } from "./clienti.js";
 import { eliminaFotoPiatto, leggiMenu, menuPubblico, mostraFotoPiatto, qrCode, salvaFotoPiatto, salvaMenu } from "./menu.js";
 import { traduciMenu } from "./traduzioni.js";
-import { elaboraRecensioni } from "./notifiche.js";
+import { elaboraPromemoria, elaboraRecensioni } from "./notifiche.js";
 import { riceviWebhook, statoWhatsApp, verificaWebhook } from "./whatsapp.js";
 import { acquistaGift, annullaGift, cercaCodice, dettaglioGift, elencoGift, emettiGift, infoGift, leggiBuono, usaGift } from "./buoni.js";
 import { riepilogoFidelity, usaPremio } from "./fidelity.js";
@@ -409,11 +409,14 @@ export default {
     }
   },
 
-  /** Cron Trigger ogni 15 minuti: messaggi dopo la visita, ristorante per ristorante. */
+  /** Cron Trigger ogni 15 minuti: promemoria del giorno prima e messaggi dopo la visita, ristorante per ristorante. */
   async scheduled(evento, env, ctx) {
     const { results } = await env.DB.prepare("SELECT * FROM ristoranti WHERE stato IN ('attivo', 'prova')").all();
     for (const r of results.filter(operativo)) {
-      ctx.waitUntil(contesto(env, r, null).then((c) => elaboraRecensioni(c)));
+      ctx.waitUntil(contesto(env, r, null).then(async (c) => {
+        await elaboraPromemoria(c, new Date(evento.scheduledTime));
+        await elaboraRecensioni(c);
+      }));
     }
   },
 };
