@@ -93,6 +93,23 @@ async function conErrore(el, azione) {
 
 // ---------- Cruscotto ----------
 
+/** Email mandate oggi e nel mese rispetto ai limiti di Resend, con l'avviso quando ci si avvicina. */
+function bloccoEmail(e) {
+  const su = (n, limite) => (limite ? `${n} su ${limite}` : String(n));
+  const avvisi = [
+    e.rifiutate_mese ? `${e.rifiutate_mese === 1 ? "1 email non è partita" : `${e.rifiutate_mese} email non sono partite`} questo mese perché il limite era già raggiunto.` : null,
+    e.vicino ? "Sei vicino al limite di Resend: passa a un piano superiore, altrimenti conferme e promemoria smettono di partire." : null,
+  ].filter(Boolean);
+  return h(
+    "section",
+    { class: "blocco" },
+    h("h2", {}, "Email inviate"),
+    h("dl", { class: "cifre" }, riga("Oggi", su(e.oggi, e.limite_giorno)), riga("Questo mese", su(e.mese, e.limite_mese))),
+    avvisi.map((a) => h("p", { class: "messaggio", role: "alert" }, a)),
+    h("p", { class: "legenda" }, "Conta le email di tutti i ristoranti insieme, da quando esiste il contatore. ", h("a", { href: "https://resend.com/settings/usage", target: "_blank", rel: "noopener" }, "Consumo su Resend")),
+  );
+}
+
 async function vistaCruscotto(c) {
   const d = await api("/api/piattaforma/riepilogo");
   const n = d.conteggi;
@@ -111,6 +128,7 @@ async function vistaCruscotto(c) {
       riga("Prenotazioni 30 giorni", String(d.attivita_30_giorni.prenotazioni)),
       riga("Coperti 30 giorni", String(d.attivita_30_giorni.coperti)),
     ),
+    ...(d.email ? [bloccoEmail(d.email)] : []),
     h(
       "section",
       { class: "blocco" },

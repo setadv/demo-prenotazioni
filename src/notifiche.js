@@ -227,8 +227,67 @@ export async function inviaEmail(env, destinatario, oggetto, testo, { rispondiA,
     // Il motivo di Resend (chiave non valida, mittente non verificato, limite…) va scritto qui in chiaro:
     // nei log di Cloudflare l'errore rilanciato arriva spesso solo come stack, senza il messaggio.
     const motivo = `Email non inviata (${r.status}): ${(await r.text()).slice(0, 300)}`;
+    if (r.status === 429 && /quota_exceeded/.test(motivo)) await contaEmail(env, "rifiutate");
     console.error(`Resend: ${motivo} [mittente ${env.EMAIL_MITTENTE}, oggetto "${oggetto}"]`);
     throw new Error(motivo);
+  }
+  await contaEmail(env, "inviate");
+}
+
+/** Limiti di Resend (piano gratuito: 100 al giorno e 3.000 al mese); 0 = nessun limite. Giorni e mesi sono UTC. */
+const limitiEmail = (env) => ({ giorno: Number(env.LIMITE_EMAIL_GIORNO ?? 100), mese: Number(env.LIMITE_EMAIL_MESE ?? 3000) });
+const SOGLIA_EMAIL = 0.8;
+
+/** Email mandate oggi e nel mese, con i limiti: per il cruscotto della piattaforma. */
+export async function statoEmail(env) {
+  const oggi = new Date().toISOString().slice(0, 10);
+  const r = await env.DB.prepare(
+    `SELECT COALESCE(SUM(inviate), 0) AS mese, COALESCE(SUM(rifiutate), 0) AS rifiutate_mese,
+       COALESCE(SUM(CASE WHEN giorno = ?1 THEN inviate END), 0) AS oggi, COALESCE(SUM(CASE WHEN giorno = ?1 THEN rifiutate END), 0) AS rifiutate_oggi
+     FROM email_contatore WHERE substr(giorno, 1, 7) = ?2`,
+  )
+    .bind(oggi, oggi.slice(0, 7))
+    .first();
+  const limiti = limitiEmail(env);
+  const vicino = (n, limite) => limite > 0 && n >= limite * SOGLIA_EMAIL;
+  return { ...r, limite_giorno: limiti.giorno, limite_mese: limiti.mese, vicino: vicino(r.oggi, limiti.giorno) || vicino(r.mese, limiti.mese) };
+}
+
+/**
+ * Conta un'email e, all'80% di un limite, avvisa l'assistenza: una volta al giorno per il limite giornaliero,
+ * una volta al mese per quello mensile. Il contatore non deve mai bloccare un'email: gli errori restano nei log.
+ */
+async function contaEmail(env, colonna) {
+  try {
+    const oggi = new Date().toISOString().slice(0, 10);
+    await env.DB.prepare(`INSERT INTO email_contatore (giorno, ${colonna}) VALUES (?, 1) ON CONFLICT (giorno) DO UPDATE SET ${colonna} = ${colonna} + 1`).bind(oggi).run();
+    const a = emailPiattaforma(env);
+    if (colonna !== "inviate" || !a) return;
+    const s = await statoEmail(env);
+    if (!s.vicino) return;
+    // L'avviso si prenota in un'unica istruzione: due email contemporanee non ne mandano due.
+    const prenota = async (sql, ...valori) => Boolean((await env.DB.prepare(sql).bind(...valori).run()).meta.changes);
+    const avvisa = (n, limite, periodo) =>
+      inviaEmail(
+        env,
+        a,
+        `Limite email vicino: ${n} su ${limite} ${periodo}`,
+        [
+          `TavoloQui ha mandato ${n} email ${periodo}, su un limite di ${limite}.`,
+          "",
+          "Raggiunto il limite, conferme, promemoria e avvisi non partono più e non vengono rimandati.",
+          "Controlla il consumo e, se serve, passa a un piano superiore: https://resend.com/settings/usage",
+        ].join("\n"),
+      );
+    if (s.limite_giorno > 0 && s.oggi >= s.limite_giorno * SOGLIA_EMAIL
+      && (await prenota("UPDATE email_contatore SET avviso_giorno = 1 WHERE giorno = ? AND avviso_giorno = 0", oggi))) await avvisa(s.oggi, s.limite_giorno, "oggi");
+    if (s.limite_mese > 0 && s.mese >= s.limite_mese * SOGLIA_EMAIL
+      && (await prenota(
+        "UPDATE email_contatore SET avviso_mese = 1 WHERE giorno = ?1 AND NOT EXISTS (SELECT 1 FROM email_contatore WHERE substr(giorno, 1, 7) = substr(?1, 1, 7) AND avviso_mese = 1)",
+        oggi,
+      ))) await avvisa(s.mese, s.limite_mese, "questo mese");
+  } catch (e) {
+    console.error("Contatore email non aggiornato", e);
   }
 }
 
