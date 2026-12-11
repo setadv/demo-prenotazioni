@@ -413,6 +413,7 @@ async function vistaRistorante(c, id) {
           apriDialogo(
             h("h2", {}, `Disattiva ${r.nome}`),
             h("p", {}, "Le pagine pubbliche smettono di funzionare e nessuno del ristorante può più accedere. I dati restano: puoi riattivarlo o esportarli."),
+            r.abbonamento_stato && r.abbonamento_stato !== "canceled" ? h("p", {}, "L'abbonamento Stripe viene annullato subito, senza rimborsi: se lo riattivi, il ristorante dovrà attivarne uno nuovo.") : null,
             h("div", { class: "pulsanti-dialogo" }, h("button", { type: "button", class: "azione compatta pericolo", onclick: () => { chiudiDialogo(); stato({ stato: "disattivato" }); } }, "Disattiva"), h("button", { type: "button", class: "secondario", onclick: chiudiDialogo }, "Annulla")),
           ),
       }, "Disattiva"),

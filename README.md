@@ -63,7 +63,7 @@ Una sola app e un solo database: ogni riga porta l'id del ristorante (`ristorant
 
 **Come si trova il ristorante.** Pagine pubbliche: sottodominio di `DOMINIO_BASE` (es. `osteria.tavoloqui.it`), poi `?r=indirizzo` (ricordato con un cookie), poi il ristorante di chi è collegato, poi la demo. I link personali (prenotazione, ordine, buono, sondaggio) portano il ristorante con sé. Pannello: il ristorante è quello della sessione, mai quello dell'indirizzo.
 
-**Stati.** In prova (fino a una data), Attivo, Sospeso (con motivo), Disattivato. Prova scaduta o sospeso: le pagine pubbliche rispondono "non disponibile" e il pannello è in sola consultazione. Disattivato: niente pagine e niente accesso; solo da qui si può cancellare, scrivendo l'indirizzo per conferma.
+**Stati.** In prova (fino a una data), Attivo, Sospeso (con motivo), Disattivato. Prova scaduta o sospeso: le pagine pubbliche rispondono "non disponibile" e il pannello è in sola consultazione. Disattivato: niente pagine e niente accesso; solo da qui si può cancellare, scrivendo l'indirizzo per conferma. Disattivando o cancellando, l'abbonamento Stripe del ristorante viene annullato subito (senza rimborsi); se Stripe non risponde, l'operazione si ferma. La sospensione invece non ferma gli addebiti.
 
 **Piani e funzioni.** Base (prenotazioni, menù e QR, CRM, recensioni), Pro (+ WhatsApp, fidelity, gift card, sondaggi), Completo (+ asporto e consegna). Le funzioni si scelgono ristorante per ristorante; quelle non incluse restano spente anche se attivate nelle impostazioni. Prezzi di listino in `src/predefiniti.js`.
 
