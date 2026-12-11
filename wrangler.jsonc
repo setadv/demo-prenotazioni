@@ -28,6 +28,9 @@
     // Casella che riceve le risposte alle email della piattaforma (benvenuto, inviti, password).
     "EMAIL_RISPONDI_A": "assistenza@tavoloqui.it",
     "EMAIL_MITTENTE": "tavoloqui <notifiche@mail.tavoloqui.it>",
+    // Limiti del piano Resend (gratuito: 100 al giorno, 3000 al mese; 0 = nessun limite): all'80% parte un avviso all'assistenza.
+    "LIMITE_EMAIL_GIORNO": "100",
+    "LIMITE_EMAIL_MESE": "3000",
     "SITO_URL": "https://app.tavoloqui.it",
     // Indirizzi dei ristoranti: <indirizzo>.tavoloqui.it. Solo in produzione: le anteprime restano su workers.dev con ?r=.
     "DOMINIO_BASE": "tavoloqui.it"

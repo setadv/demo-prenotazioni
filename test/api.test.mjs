@@ -99,6 +99,10 @@ function avviaPosta() {
       else voce.form = Object.fromEntries(new URLSearchParams(corpo));
       inviati.push(voce);
       if (req.url.startsWith("/stripe/v1/") && billingFinto(req, voce, res)) return;
+      if (voce.json?.to?.[0] === "quota@esempio.it") {
+        res.writeHead(429, { "content-type": "application/json" });
+        return res.end('{"name":"daily_quota_exceeded","message":"You have reached your daily email sending quota."}');
+      }
       const errore = voce.json?.to?.[0] === "errore@esempio.it" || voce.json?.text === "guasto";
       res.writeHead(errore ? 500 : 200, { "content-type": "application/json" });
       if (req.url.startsWith("/traduci")) {
@@ -167,6 +171,7 @@ before(async () => {
     [
       WRANGLER_JS, "dev", "--config", "wrangler.test.jsonc", "--port", String(PORTA), "--ip", "127.0.0.1", "--persist-to", stato,
       "--var", `ADMIN_PASSWORD:${PASSWORD}`, "--var", "SESSION_SECRET:segreto-di-test-lungo-trentadue-caratteri",
+      "--var", "LIMITE_EMAIL_GIORNO:10", "--var", "LIMITE_EMAIL_MESE:0",
       "--var", "RESEND_API_KEY:re_finta", "--var", "EMAIL_MITTENTE:Prenotazioni <prenotazioni@esempio.it>",
       "--var", `RESEND_ENDPOINT:http://127.0.0.1:${PORTA_POSTA}/email`,
       "--var", "TWILIO_ACCOUNT_SID:ACfinto", "--var", "TWILIO_AUTH_TOKEN:token-finto", "--var", "TWILIO_NUMERO:+15550001111",
@@ -1156,6 +1161,25 @@ test("la piattaforma accetta solo il super amministratore", async () => {
   const riepilogo = await (await piattaforma("/api/piattaforma/riepilogo")).json();
   assert.equal(riepilogo.totale, 1);
   assert.equal(riepilogo.conteggi.attivo, 1);
+});
+
+test("le email si contano e all'80% del limite l'assistenza riceve un solo avviso", async () => {
+  const leggi = async () => (await (await piattaforma("/api/piattaforma/riepilogo")).json()).email;
+  const prima = await leggi();
+  assert.ok(prima.oggi >= 8, "le email dei test precedenti sono contate");
+  assert.deepEqual([prima.limite_giorno, prima.limite_mese, prima.vicino], [10, 0, true]);
+  const avvisi = inviati.filter((v) => /^Limite email vicino/.test(v.json?.subject ?? ""));
+  assert.equal(avvisi.length, 1);
+  assert.equal(avvisi[0].json.to[0], "assistenza@esempio.it");
+  assert.equal(avvisi[0].json.subject, "Limite email vicino: 8 su 10 oggi");
+
+  // Resend rifiuta per il limite: l'email non conta come inviata ma come rifiutata.
+  await admin("/api/admin/prenotazioni", {
+    method: "POST",
+    body: { data: sposta(MARTEDI, 14), ora: "20:00", persone: 2, nome: "Quota Finita", telefono: "333 7790001", email: "quota@esempio.it", canale: "email", origine: "telefono" },
+  });
+  for (let i = 0; i < 20 && (await leggi()).rifiutate_oggi === prima.rifiutate_oggi; i += 1) await new Promise((f) => setTimeout(f, 150));
+  assert.ok((await leggi()).rifiutate_oggi > prima.rifiutate_oggi);
 });
 
 test("il super amministratore crea un ristorante in prova e invita il titolare", async () => {

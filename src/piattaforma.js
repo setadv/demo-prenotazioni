@@ -1,5 +1,6 @@
 import { creaUtente, elencoUtenti, modificaUtente, nuovoInvito, NOMI_RUOLI } from "./accesso.js";
 import { fermaAbbonamenti } from "./abbonamenti.js";
+import { statoEmail } from "./notifiche.js";
 import { MODULI, ORARI_INIZIALI, PIANI, TAVOLI_INIZIALI } from "./predefiniti.js";
 import {
   CHIAVI_INTEGRAZIONI,
@@ -156,6 +157,7 @@ export async function riepilogo(env) {
     arr: mrr * 12,
     scadenze,
     attivita_30_giorni: attivita.results[0],
+    email: await statoEmail(env).catch(() => null),
     registro: registro.results,
     piani: PIANI,
     moduli: MODULI,

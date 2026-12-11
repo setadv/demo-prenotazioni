@@ -160,6 +160,10 @@ Chi le riceve e a chi risponde:
 
 L'email del ristorante non compare nelle pagine pubbliche. Le consegne e i rimbalzi si controllano in Resend › Logs.
 
+### Limite di email
+
+Il cruscotto di `/piattaforma` mostra le email mandate oggi e nel mese rispetto a `LIMITE_EMAIL_GIORNO` e `LIMITE_EMAIL_MESE` (`wrangler.jsonc`, predefiniti 100 e 3000 come il piano gratuito di Resend; `0` = nessun limite). All'80% parte un avviso a `EMAIL_RISPONDI_A`. Giorni e mesi sono UTC, come per Resend. Le email mandate dalle Preview non sono contate. Cambiando piano su Resend, aggiorna i due valori.
+
 ## Promemoria
 
 Il giorno prima, tra le 10 e le 21, chi ha una prenotazione confermata e ha lasciato l'email riceve un promemoria con il link per annullare. Lo manda il Cron Trigger (quindi non nelle Preview). Non parte per chi ha prenotato il giorno stesso dell'invio, che ha appena ricevuto la conferma. Si spegne in Impostazioni, Messaggi. Ogni promemoria conta nel limite di invii di Resend.
