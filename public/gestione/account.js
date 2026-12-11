@@ -182,7 +182,7 @@ export async function vistaAccount(contenitore) {
   const STATI_ABBONAMENTO = {
     trialing: "In prova: il primo addebito parte alla fine della prova",
     active: "Attivo",
-    past_due: "Pagamento non riuscito: Stripe riprova nei prossimi giorni. Controlla la carta.",
+    past_due: "Pagamento non riuscito: Stripe riprova nei prossimi giorni. Controlla il metodo di pagamento.",
     unpaid: "Non pagato",
     paused: "In pausa",
     incomplete: "Pagamento da completare",
@@ -215,7 +215,7 @@ export async function vistaAccount(contenitore) {
           st.stato === "active" && st.pagato_fino && !st.disdetta ? h("div", {}, h("dt", {}, "Prossimo rinnovo"), h("dd", {}, giorno(st.pagato_fino))) : null,
           st.disdetta ? h("div", {}, h("dt", {}, "Disdetto"), h("dd", {}, `resta attivo fino al ${giorno(st.disdetta)}`)) : null,
         ),
-        h("p", { class: "legenda" }, "Da «Gestisci abbonamento» cambi carta o piano, vedi i pagamenti e puoi disdire: la disdetta vale dalla fine del periodo già pagato."),
+        h("p", { class: "legenda" }, "Da «Gestisci abbonamento» cambi metodo di pagamento o piano, vedi i pagamenti e puoi disdire: la disdetta vale dalla fine del periodo già pagato."),
         fiscale,
         h("div", { class: "pulsanti-dialogo" }, gestisci),
       );
@@ -253,8 +253,8 @@ export async function vistaAccount(contenitore) {
           "p",
           {},
           inProva && r.prova_fino
-            ? `Inserisci ora la carta: non paghi nulla fino al ${giorno(r.prova_fino)}, poi l'abbonamento si rinnova da solo.`
-            : "Scegli il piano e inserisci la carta su Stripe: l'account si attiva appena il pagamento va a buon fine.",
+            ? `Scegli ora come pagare: non paghi nulla fino al ${giorno(r.prova_fino)}, poi l'abbonamento si rinnova da solo.`
+            : "Scegli il piano e come pagare su Stripe: l'account si attiva appena il pagamento va a buon fine.",
         ),
         scelta,
         fiscale,
