@@ -112,9 +112,12 @@ export function campoData(onCambia) {
   );
 }
 
+/** Apre la finestra; il contenuto sciolto va in un riquadro con i margini, come i moduli già pronti. */
 export function apriDialogo(...contenuto) {
   const d = $("dialogo");
-  d.replaceChildren(...contenuto.filter(Boolean));
+  const parti = contenuto.filter(Boolean);
+  const pronto = parti.length === 1 && parti[0].classList?.contains("modulo-dialogo");
+  d.replaceChildren(pronto ? parti[0] : h("div", { class: "modulo-dialogo" }, parti));
   if (!d.open) d.showModal();
   return d;
 }
