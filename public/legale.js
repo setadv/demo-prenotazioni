@@ -9,7 +9,7 @@ export const FORNITORE = {
   pec: "sscarano@messaggipec.it",
   email: "assistenza@tavoloqui.it", // richieste privacy e assistenza
   foro: "Santa Maria Capua Vetere",
-  aggiornamento: "7 dicembre 2026", // data di ultima modifica dei documenti
+  aggiornamento: "12 dicembre 2026", // data di ultima modifica dei documenti
 };
 
 for (const el of document.querySelectorAll("[data-dato]")) {

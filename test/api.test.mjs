@@ -251,6 +251,19 @@ test("le pagine si aprono con gli header di sicurezza", async () => {
   }
 });
 
+test("solo la pagina di iscrizione può caricare Google Analytics", async () => {
+  const iscrizione = await chiama("/registrati");
+  const csp = iscrizione.headers.get("content-security-policy");
+  assert.ok(!csp.includes(","), "una sola policy, non due unite");
+  assert.match(csp, /script-src 'self' https:\/\/\*\.googletagmanager\.com/);
+  assert.match(await iscrizione.text(), /statistiche\.js/);
+  for (const percorso of ["/", "/admin", "/ordina", "/privacy"]) {
+    const r = await chiama(percorso);
+    assert.doesNotMatch(r.headers.get("content-security-policy"), /google/, percorso);
+    assert.doesNotMatch(await r.text(), /statistiche\.js/, percorso);
+  }
+});
+
 test("la scheda del ristorante espone orari e regole", async () => {
   const info = await (await chiama("/api/ristorante")).json();
   assert.equal(info.nome, "Osteria del Melograno");
