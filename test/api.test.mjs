@@ -251,6 +251,19 @@ test("le pagine si aprono con gli header di sicurezza", async () => {
   }
 });
 
+test("solo la pagina di iscrizione può caricare Google Analytics", async () => {
+  const iscrizione = await chiama("/registrati");
+  const csp = iscrizione.headers.get("content-security-policy");
+  assert.ok(!csp.includes(","), "una sola policy, non due unite");
+  assert.match(csp, /script-src 'self' https:\/\/\*\.googletagmanager\.com/);
+  assert.match(await iscrizione.text(), /statistiche\.js/);
+  for (const percorso of ["/", "/admin", "/ordina", "/privacy"]) {
+    const r = await chiama(percorso);
+    assert.doesNotMatch(r.headers.get("content-security-policy"), /google/, percorso);
+    assert.doesNotMatch(await r.text(), /statistiche\.js/, percorso);
+  }
+});
+
 test("la scheda del ristorante espone orari e regole", async () => {
   const info = await (await chiama("/api/ristorante")).json();
   assert.equal(info.nome, "Osteria del Melograno");
@@ -1716,4 +1729,17 @@ test("l'accesso principale della piattaforma può recuperare la password", async
   assert.equal(esito.destinazione, "/piattaforma");
   const r = await chiama("/api/piattaforma/login", { method: "POST", headers: { "cf-connecting-ip": "10.70.9.3" }, body: { email: "super@esempio.it", password: "nuova-password-super" } });
   assert.equal(r.status, 200, await r.clone().text());
+});
+
+test("il titolare sceglie se comparire su Google, e un pannello vecchio non cambia la scelta", async () => {
+  const conf = await (await admin("/api/admin/configurazione")).json();
+  assert.equal(conf.impostazioni.visibile_google, 1, "attivo se non si sceglie nulla");
+  const salva = async (visibile_google) => {
+    const r = await admin("/api/admin/configurazione", { method: "PUT", body: { ...conf, impostazioni: { ...conf.impostazioni, visibile_google } } });
+    assert.equal(r.status, 200);
+    return (await r.json()).impostazioni.visibile_google;
+  };
+  assert.equal(await salva(false), 0);
+  assert.equal(await salva(undefined), 0);
+  assert.equal(await salva(true), 1);
 });

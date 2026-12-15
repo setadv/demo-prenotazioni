@@ -93,6 +93,7 @@ import { infoIscrizione, iscriviRistorante } from "./iscrizione.js";
 import { collegaStripe, dashboardStripe, eventoPiattaforma, statoStripe } from "./connect.js";
 import { attivaAbbonamento, portaleAbbonamento, statoAbbonamento } from "./abbonamenti.js";
 import { verificaEvento } from "./pagamenti.js";
+import { servePagina, serveRobotsSitemap } from "./indicizzazione.js";
 
 const ID = "[0-9a-f-]{36}";
 
@@ -389,7 +390,7 @@ async function apiPiattaforma(request, env, url) {
 
 /** Pagine e file: chi arriva con ?r=slug riceve un cookie, così le pagine successive restano su quel ristorante. */
 async function servi(request, env, url) {
-  const risposta = await env.ASSETS.fetch(request);
+  const risposta = (await serveRobotsSitemap(request, env, url)) ?? (await servePagina(request, env, url)) ?? (await env.ASSETS.fetch(request));
   const r = url.searchParams.get("r");
   if (!r || !SLUG.test(r) || sottodominioRistorante(url, env)) return risposta;
   const nuova = new Response(risposta.body, risposta);

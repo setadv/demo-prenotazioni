@@ -1,0 +1,36 @@
+/* Banner del consenso a Google Analytics (statistiche.js). Copia identica in vetrina/. */
+.tq-banner {
+  position: fixed;
+  z-index: 1000;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+  background: #fff;
+  color: #1f2328;
+  border: 1px solid #d9d4cc;
+  border-radius: .75rem;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .15);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.tq-banner p { margin: 0; flex: 1 1 18rem; }
+.tq-banner a { color: inherit; text-decoration: underline; }
+.tq-banner-azioni { display: flex; gap: .5rem; }
+.tq-banner button {
+  min-width: 6.5rem;
+  padding: .55rem 1rem;
+  border: 1px solid #1f2328;
+  border-radius: .5rem;
+  background: #fff;
+  color: #1f2328;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tq-banner button:hover, .tq-banner button:focus-visible { background: #1f2328; color: #fff; }

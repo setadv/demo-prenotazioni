@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "test": "node --test test/api.test.mjs",
+    "test": "node --test test/api.test.mjs test/indicizzazione.test.mjs",
     "deploy": "npm run migrate && wrangler deploy",
     "migrate": "wrangler d1 migrations apply DB --remote && wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc"
   },

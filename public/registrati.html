@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/stile.css">
   <link rel="stylesheet" href="/admin.css">
   <link rel="stylesheet" href="/tavoloqui.css">
+  <link rel="stylesheet" href="/statistiche.css">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/marchio/apple-touch-icon.png">
@@ -76,13 +77,14 @@
       </label>
       <p id="errore" class="messaggio" role="alert" hidden></p>
       <button id="invia" class="azione" type="submit">Crea il mio account gratis</button>
-      <p class="legenda">Hai già un account? <a href="/admin">Accedi</a></p>
+      <p class="legenda">Hai già un account? <a href="/admin">Accedi</a> · <a href="#" data-preferenze-cookie>Preferenze cookie</a></p>
     </form>
     <section id="chiuse" hidden>
       <h2>Iscrizioni momentaneamente chiuse</h2>
       <p>Scrivici e ti attiviamo noi il servizio.</p>
     </section>
   </main>
+  <script src="/statistiche.js" type="module"></script>
   <script src="/registrati.js" type="module"></script>
 </body>
 </html>

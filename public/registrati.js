@@ -132,6 +132,8 @@ $("modulo").addEventListener("submit", async (e) => {
     const r = await fetch("/api/registrati", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
     const dati = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(dati.errore || "Iscrizione non riuscita. Riprova.");
+    // Conversione per Google Analytics, solo se il visitatore ha accettato i cookie di statistica.
+    await window.tqEvento?.("sign_up", { method: "prova_gratuita", piano });
     location.href = "/admin#impostazioni";
   } catch (err) {
     errore.textContent = err.message;
