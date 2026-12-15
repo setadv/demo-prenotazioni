@@ -5,13 +5,12 @@
   left: 1rem;
   right: 1rem;
   bottom: 1rem;
-  max-width: 40rem;
+  box-sizing: border-box;
+  max-width: 44rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
   margin: 0 auto;
-  padding: 1rem 1.25rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .75rem 1.25rem;
+  padding: 1rem 1.25rem 1.1rem;
   background: #fff;
   color: #1f2328;
   border: 1px solid #d9d4cc;
@@ -19,11 +18,18 @@
   box-shadow: 0 8px 30px rgba(0, 0, 0, .15);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-.tq-banner p { margin: 0; flex: 1 1 18rem; }
+.tq-banner:focus { outline: none; }
+.tq-banner p { margin: 0; max-width: none; font-size: 15px; color: inherit; }
+.tq-banner .tq-titolo { margin: 0 3.25rem .45rem 0; font-size: 17px; font-weight: 700; line-height: 2rem; }
 .tq-banner a { color: inherit; text-decoration: underline; }
-.tq-banner-azioni { display: flex; gap: .5rem; }
+.tq-scelte { display: grid; gap: .6rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid #d9d4cc; }
+.tq-scelte[hidden] { display: none; }
+.tq-banner .tq-scelte label { display: grid; grid-template-columns: 1.25rem 1fr; gap: .65rem; align-items: start; margin: 0; font-size: 15px; font-weight: 400; }
+.tq-banner .tq-scelte input { width: 1.15rem; height: 1.15rem; margin: .1rem 0 0; accent-color: #14523f; }
+.tq-banner-azioni { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .tq-banner button {
-  min-width: 6.5rem;
+  flex: 1 1 8rem;
+  min-height: 44px;
   padding: .55rem 1rem;
   border: 1px solid #1f2328;
   border-radius: .5rem;
@@ -33,4 +39,9 @@
   font-weight: 600;
   cursor: pointer;
 }
-.tq-banner button:hover, .tq-banner button:focus-visible { background: #1f2328; color: #fff; }
+.tq-banner .tq-chiudi { float: right; width: 44px; margin: -.35rem -.5rem 0 .5rem; padding: 0; font-size: 1.5rem; line-height: 1; }
+/* Solo con il mouse: su telefono il colore resterebbe dopo il tocco e un pulsante peserebbe più degli altri. */
+@media (hover: hover) { .tq-banner button:hover { background: #1f2328; color: #fff; } }
+.tq-banner button:focus-visible, .tq-banner input:focus-visible, .tq-banner a:focus-visible { outline: 2px solid #f06a4b; outline-offset: 2px; }
+/* Su telefono Rifiuta e Accetta restano affiancati e uguali, con Personalizza sopra. */
+@media (max-width: 480px) { .tq-banner-azioni button:first-child { flex-basis: 100%; } }
