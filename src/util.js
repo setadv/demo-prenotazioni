@@ -156,6 +156,7 @@ export async function registraTentativo(env, chiave) {
 }
 
 const NUMERICHE = new Set([
+  "visibile_google",
   "prezzo_medio",
   "durata",
   "intervallo",

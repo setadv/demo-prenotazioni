@@ -1730,3 +1730,16 @@ test("l'accesso principale della piattaforma può recuperare la password", async
   const r = await chiama("/api/piattaforma/login", { method: "POST", headers: { "cf-connecting-ip": "10.70.9.3" }, body: { email: "super@esempio.it", password: "nuova-password-super" } });
   assert.equal(r.status, 200, await r.clone().text());
 });
+
+test("il titolare sceglie se comparire su Google, e un pannello vecchio non cambia la scelta", async () => {
+  const conf = await (await admin("/api/admin/configurazione")).json();
+  assert.equal(conf.impostazioni.visibile_google, 1, "attivo se non si sceglie nulla");
+  const salva = async (visibile_google) => {
+    const r = await admin("/api/admin/configurazione", { method: "PUT", body: { ...conf, impostazioni: { ...conf.impostazioni, visibile_google } } });
+    assert.equal(r.status, 200);
+    return (await r.json()).impostazioni.visibile_google;
+  };
+  assert.equal(await salva(false), 0);
+  assert.equal(await salva(undefined), 0);
+  assert.equal(await salva(true), 1);
+});

@@ -284,6 +284,12 @@ export async function vistaImpostazioni(contenitore) {
           campo("Indirizzo", "indirizzo", i.indirizzo, { maxlength: 120, largo: true }),
           campo("Descrizione", "descrizione", i.descrizione, { maxlength: 500, multiriga: true, largo: true }),
           campo("Prezzo medio a persona (€)", "prezzo_medio", i.prezzo_medio, { type: "number", min: 0, max: 500 }),
+          h(
+            "label",
+            { class: "spunta largo" },
+            h("input", { type: "checkbox", name: "visibile_google", checked: Boolean(i.visibile_google) }),
+            h("span", {}, "Fai comparire la tua pagina e il menù su Google. Vale con l'abbonamento attivo: durante la prova restano fuori dalle ricerche."),
+          ),
         ),
         traduzioni("Descrizione per i clienti stranieri", "descrizione", i, {
           max: 500,
@@ -647,6 +653,7 @@ export async function vistaImpostazioni(contenitore) {
         indirizzo: f.get("indirizzo"),
         descrizione: f.get("descrizione"),
         prezzo_medio: Number(f.get("prezzo_medio")),
+        visibile_google: f.get("visibile_google") === "on",
         durata: Number(f.get("durata")),
         intervallo: Number(f.get("intervallo")),
         anticipo: Number(f.get("anticipo")),

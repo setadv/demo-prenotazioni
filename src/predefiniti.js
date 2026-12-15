@@ -87,6 +87,8 @@ export const PREDEFINITE = {
   recensioni_automatiche: "1",
   sondaggio_attivo: "0",
   telefono: "",
+  // Pagina e menù possono comparire su Google (vedi indicizzazione.js).
+  visibile_google: "1",
   email: "",
 };
 

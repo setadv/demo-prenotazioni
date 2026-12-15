@@ -88,6 +88,19 @@ Variabili aggiuntive (facoltative):
 - `RISTORANTE_PREDEFINITO`: indirizzo del ristorante mostrato senza sottodominio né `?r=` (di base la demo).
 - `CHIAVE_CIFRATURA`: chiave per cifrare le integrazioni. Se la imposti dopo aver salvato delle chiavi, vanno reinserite.
 
+## Google: cosa è indicizzabile
+
+La regola di base è il `noindex`: `public/_headers` lo mette su tutte le pagine e ogni file HTML ha il suo meta robots. Lo toglie solo `src/indicizzazione.js`, e solo con `DOMINIO_BASE` (quindi mai nelle anteprime), per:
+
+- `app.tavoloqui.it/registrati`;
+- la pagina di prenotazione, il menù (se ha piatti), l'asporto e le gift card (se attivi) dei ristoranti **attivi**, sul loro sottodominio.
+
+Restano fuori la demo, i ristoranti in prova, sospesi o con l'email da confermare, e chi disattiva «Fai comparire la tua pagina e il menù su Google» in Impostazioni (`visibile_google`). Pannello, accesso, pagine legali e link personali non sono mai indicizzabili: una pagina nuova va aggiunta a mano all'elenco.
+
+Il Worker scrive già nell'HTML nome, indirizzo, descrizione, canonical e dati strutturati del ristorante. Gli orari non sono nei dati strutturati perché nel database c'è l'ultimo orario prenotabile, non quello di chiusura.
+
+Ogni ristorante visibile ha la sua `/sitemap.xml` (per esempio `https://osteria.tavoloqui.it/sitemap.xml`), da inviare in Search Console nella proprietà di dominio `tavoloqui.it` quando il ristorante diventa attivo. `https://app.tavoloqui.it/sitemap.xml` contiene solo la pagina di iscrizione: è pubblica, e non deve elencare i clienti.
+
 ## Test locali
 
 ```sh

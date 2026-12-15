@@ -426,6 +426,8 @@ export async function salvaConfigurazione(request, env) {
     recensione_dopo_arrivo_ore: intero(i.recensione_dopo_arrivo_ore ?? 3, 1, 72, "Ore dopo l'arrivo"),
     messaggio_recensione: messaggioRecensione(i.messaggio_recensione, "in italiano"),
   };
+  // Una pagina del pannello rimasta aperta da prima non manda questa voce: la scelta salvata non cambia.
+  if (i.visibile_google !== undefined) imp.visibile_google = i.visibile_google ? 1 : 0;
   for (const l of ALTRE_LINGUE) {
     const nome = NOMI_LINGUE[l];
     imp[`descrizione_${l}`] = testo(i[`descrizione_${l}`], 500, { campo: `La descrizione in ${nome}` });
