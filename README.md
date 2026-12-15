@@ -101,6 +101,12 @@ Il Worker scrive già nell'HTML nome, indirizzo, descrizione, canonical e dati s
 
 Ogni ristorante visibile ha la sua `/sitemap.xml` (per esempio `https://osteria.tavoloqui.it/sitemap.xml`), da inviare in Search Console nella proprietà di dominio `tavoloqui.it` quando il ristorante diventa attivo. `https://app.tavoloqui.it/sitemap.xml` contiene solo la pagina di iscrizione: è pubblica, e non deve elencare i clienti.
 
+## Banner dei cookie
+
+`public/statistiche.js` e `.css` gestiscono il consenso a Google Analytics su `/registrati` e, in copia identica, sulla vetrina (`vetrina/`, da caricare a mano su Serverplan; un test controlla che le copie siano uguali). Il banner segue il modello del Garante del 10 giugno 2021. La scelta sta nel cookie `tq_consenso`, per esempio `si.v2.2026-12-15`: valore, versione del testo, data.
+
+Se cambia solo il testo si alza `VERSIONE`. Se si aggiunge un servizio (per esempio il Pixel di Meta) va aggiunta una categoria, aggiornata l'informativa in `privacy.html` e alzata anche `VERSIONE_MINIMA`, così la scelta viene richiesta a tutti.
+
 ## Test locali
 
 ```sh

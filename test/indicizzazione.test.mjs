@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -155,4 +155,8 @@ test("il browser non riceve una copia vecchia quando cambiano i dati del ristora
   const file = await apri("attiva.tavoloqui.it", "/termini");
   const r = await apri("attiva.tavoloqui.it", "/", { headers: { "if-none-match": file.headers.etag ?? '"x"', "if-modified-since": new Date().toUTCString() } });
   assert.equal(r.status, 200);
+});
+
+test("il banner dei cookie della vetrina è la copia di quello dell'iscrizione", () => {
+  for (const f of ["statistiche.js", "statistiche.css"]) assert.equal(readFileSync(`vetrina/${f}`, "utf8"), readFileSync(`public/${f}`, "utf8"), f);
 });
